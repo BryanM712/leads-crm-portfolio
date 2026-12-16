@@ -24,6 +24,13 @@ function isoDateDaysAgo(daysAgo) {
 }
 
 async function seedUsersAndLeads() {
+  if (usePostgres) {
+    // Limpiar cuentas heredadas de la empresa si existieron antes de la limpieza
+    await query(
+      "DELETE FROM usuarios WHERE LOWER(email) IN ('carlos.guerra@allitechgroup.com', 'santiago.giraldo@alltegro.com', 'jose.perez@alltegro.com')"
+    ).catch(() => {});
+  }
+
   const passAdmin = bcrypt.hashSync('admin123', 10);
   const passLider = bcrypt.hashSync('lider123', 10);
   const passAsesor = bcrypt.hashSync('asesor123', 10);

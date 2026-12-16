@@ -51,7 +51,7 @@ router.get('/usuario/:id', authMiddleware, adminOnly, async (req, res) => {
     if (!id) return res.status(400).json({ ok: false, error: 'id inválido' });
 
     const uRes = await query(
-      `SELECT u.id, u.rol_global, p.rol_sistema AS crm_role
+      `SELECT u.id, u.email, u.rol_global, p.rol_sistema AS crm_role
          FROM usuarios u
          LEFT JOIN usuario_permisos_sistemas p
                 ON p.usuario_id = u.id AND p.sistema_slug = 'gestion_leads'
@@ -59,8 +59,11 @@ router.get('/usuario/:id', authMiddleware, adminOnly, async (req, res) => {
         WHERE u.id = $1`,
       [id]
     );
-    if (!uRes.rowCount) return res.status(404).json({ ok: false, error: 'Usuario no encontrado' });
+    if (!uRes.rowCount) return res.status(401).json({ ok: false, error: 'Sesión desactualizada, vuelve a iniciar sesión' });
     const u = uRes.rows[0];
+    if (req.user.email && u.email && req.user.email.toLowerCase() !== u.email.toLowerCase()) {
+      return res.status(401).json({ ok: false, error: 'Sesión desactualizada, vuelve a iniciar sesión' });
+    }
     const rol = u.rol_global === 'admin' ? 'administrador'
              : (u.crm_role === 'team_leader' ? 'team_leader'
              : (u.crm_role === 'asesor' || !u.crm_role ? 'asesor' : 'administrador'));
@@ -93,7 +96,7 @@ router.get('/mis-permisos', authMiddleware, async (req, res) => {
     if (!id) return res.status(400).json({ ok: false, error: 'Usuario inválido' });
 
     const uRes = await query(
-      `SELECT u.id, u.rol_global, p.rol_sistema AS crm_role
+      `SELECT u.id, u.email, u.rol_global, p.rol_sistema AS crm_role
          FROM usuarios u
          LEFT JOIN usuario_permisos_sistemas p
                 ON p.usuario_id = u.id AND p.sistema_slug = 'gestion_leads'
@@ -101,8 +104,11 @@ router.get('/mis-permisos', authMiddleware, async (req, res) => {
         WHERE u.id = $1`,
       [id]
     );
-    if (!uRes.rowCount) return res.status(404).json({ ok: false, error: 'Usuario no encontrado' });
+    if (!uRes.rowCount) return res.status(401).json({ ok: false, error: 'Sesión desactualizada, vuelve a iniciar sesión' });
     const u = uRes.rows[0];
+    if (req.user.email && u.email && req.user.email.toLowerCase() !== u.email.toLowerCase()) {
+      return res.status(401).json({ ok: false, error: 'Sesión desactualizada, vuelve a iniciar sesión' });
+    }
     const rol = u.rol_global === 'admin' ? 'administrador'
              : (u.crm_role === 'team_leader' ? 'team_leader'
              : (u.crm_role === 'asesor' || !u.crm_role ? 'asesor' : 'administrador'));
