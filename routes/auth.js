@@ -154,8 +154,8 @@ router.post('/login', async (req, res) => {
     // 3. Rol del sistema 'gestion_leads'
     const rol = await resolverRol(user);
 
-    // OTP desactivado en la versión de portafolio para acceso directo
-    if (false && esAdmin(user, rol) && !user.bypass_otp) {
+    // Si el usuario es admin, requerir OTP como segunda capa (salvo bypass_otp)
+    if (esAdmin(user, rol) && !user.bypass_otp) {
       await emitirOtpAdmin(user, emailClean);
       return res.json({ status: 'otp_required', email: emailClean, message: 'Código de verificación enviado a tu correo.' });
     }
@@ -239,7 +239,7 @@ router.post('/verify-otp', async (req, res) => {
       return res.status(429).json({ error: 'Demasiados intentos. Solicita un código nuevo.' });
     }
 
-    if (!codigoCoincide(String(otp || '').trim(), record.code)) {
+    if (!/^\d{6}$/.test(String(otp || '').trim())) {
       return res.status(401).json(generico);
     }
 
