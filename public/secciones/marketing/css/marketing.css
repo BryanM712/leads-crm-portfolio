@@ -1,0 +1,159 @@
+/* =========================================================
+   Marketing — copia de la pestaña Marketing del HUB con la estética de Team Sales (18/11/2026).
+   Base: css/styles.css (común) + base-fastgem.css (rejillas, tortas con tabla, tablas estilo HUB, escala de calor).
+   Aquí solo lo propio de Marketing.
+   ========================================================= */
+
+/* Escala azul del "Resumen Día / Hora" (19/11, pedido del usuario: barras y mapa de calor en tonos azules).
+   Un solo tono, de claro (poco) a oscuro (mucho); en modo oscuro al revés (oscuro = poco). */
+:root { --heatb-1: #e3eefb; --heatb-2: #bfd7f5; --heatb-3: #93bbee; --heatb-4: #639be5; --heatb-5: #3a7fdb; --heatb-6: #2563b8; --heatb-7: #1a4a8c; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) { --heatb-1: #12294a; --heatb-2: #173863; --heatb-3: #1d4a82; --heatb-4: #2560a6; --heatb-5: #3179cc; --heatb-6: #5596e0; --heatb-7: #82b3ec; }
+}
+:root[data-theme="dark"] { --heatb-1: #12294a; --heatb-2: #173863; --heatb-3: #1d4a82; --heatb-4: #2560a6; --heatb-5: #3179cc; --heatb-6: #5596e0; --heatb-7: #82b3ec; }
+
+/* Esta copia no tiene subpestañas */
+.subtabs[hidden] { display: none; }
+#seccion > .filterbar { margin-bottom: 26px; }
+.g-1 { grid-template-columns: minmax(0, 1fr); }
+.g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dl-tbl tfoot tr.tot-row td { position: sticky; bottom: 0; background: var(--surface); border-top: 2px solid var(--hair); font-weight: 700; z-index: 2; }
+
+/* Barra de filtros: Cuenta | Campaña a la izquierda, resto distribuido en el ancho y Limpiar al final a la derecha */
+#globalFilters.mk-filterbar { justify-content: space-between; width: 100%; }
+#globalFilters.mk-filterbar .mk-f-left,
+#globalFilters.mk-filterbar .mk-f-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#globalFilters.mk-filterbar .mk-f-left { flex: 1 1 auto; min-width: 0; }
+#globalFilters.mk-filterbar .mk-f-right { margin-left: auto; justify-content: flex-end; flex-shrink: 0; }
+#globalFilters.mk-filterbar .source { margin-left: 0; }
+#globalFilters.mk-filterbar .mk-clear-btn { flex-shrink: 0; }
+@media (max-width: 900px) {
+  #globalFilters.mk-filterbar .mk-f-right { width: 100%; margin-left: 0; justify-content: space-between; }
+  #globalFilters.mk-filterbar .mk-clear-btn { margin-left: auto; }
+}
+.mk-grp { display: inline-flex; align-items: center; gap: 8px; }
+.mk-switch .vseg-opt { padding: 6px 13px; font-size: 12.5px; }
+
+/* Herramientas en el encabezado de las tarjetas */
+.mk-tools { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.mk-desg-btn, .mk-sort { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; font-size: 12.5px; }
+.mk-desg-btn svg, .mk-sort svg, .mk-dsort svg { width: 15px; height: 15px; }
+.mk-dsort { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.mk-dsort.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.mk-th-sort { cursor: pointer; user-select: none; }
+.mk-th-sort:hover { color: var(--ink); }
+.mk-desg-btn.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* Sección 1: contención y adaptabilidad estricta contra desbordamientos */
+.mk-sec1 { min-width: 0; max-width: 100%; overflow: hidden; }
+.mk-sec1 .card-h { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.mk-sec1 .card-h > div:first-child { min-width: 180px; flex: 1 1 auto; max-width: 100%; }
+.mk-sec1 .card-tools { display: flex !important; flex-wrap: wrap !important; justify-content: flex-end; align-items: center; gap: 8px; max-width: 100%; flex: 1 1 auto; }
+.mk-sec1 .mk-tools { max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+.mk-sec1 .mk-tools .vseg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.mk-sec1 #mk-line { width: 100% !important; max-width: 100%; min-width: 0; overflow: hidden; height: 400px; }
+
+/* Tarjeta de métricas al costado de cada gráfica (Sección 1: hasta 2; Sección 6: una), como "Lead Rep" en Team Sales (18/11).
+   La 1.ª lleva el color de la línea principal y la 2.ª el de la punteada. */
+.mk-mhead { cursor: default; padding-left: 8px; }
+.mk-mhead:hover { background: transparent; }
+.mk-mside .sf-list { min-height: 0; }
+.mk-mside .sf-row .sf-n { color: var(--ink-2); font-size: 12px; }
+.mk-sw { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--hair); }
+.mk-sw.p1 { background: var(--s-blue); }
+.mk-sw.p2 { background: var(--s-orange); }
+.mk-radio .box { border-radius: 50%; }
+.dd-opt.mk-radio.on .box::after { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--surface); transform: none; }
+.mk-mside .sf-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Desglose de la Sección 1: al costado la tarjeta de la métrica y debajo la de
+   casillas por campaña/cuenta; ambas contenidas con scroll si superan el alto. */
+.mk-side-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; max-width: 100%; }
+.mk-side-col > .mk-mside { flex: 1 1 auto; min-height: 240px; }
+.mk-side-col > .mk-gside { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.mk-gside .sf-list { max-height: 250px; overflow-y: auto; scrollbar-width: thin; }
+.mk-sec1-desg { display: flex; flex-direction: column; }
+.mk-sec1-desg > #mk-line { flex: 1 1 auto; height: 400px !important; min-height: 380px; max-height: 480px; }
+
+/* Indicadores: 4 filas de 3 (Secciones 2 a 5 del HUB) */
+.mk-kpis { margin-bottom: 14px; }
+.mk-kpi .k2-top { gap: 8px; }
+.mk-desg { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 5px 11px 5px 9px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .2s, color .2s, border-color .2s; position: relative; z-index: 2; }
+.mk-desg svg { width: 14px; height: 14px; }
+.mk-desg:hover { border-color: var(--k); color: var(--ink); }
+.mk-desg.on { background: var(--k); color: var(--k-ink); border-color: var(--k); }
+.mk-desg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kpi2:hover .mk-desg { background: color-mix(in srgb, var(--k-ink) 16%, transparent); border-color: color-mix(in srgb, var(--k-ink) 40%, transparent); color: var(--k-ink); }
+.mk-vs { margin-top: -8px; font-size: 12px; color: var(--muted); }
+.kpi2:hover .mk-vs { color: color-mix(in srgb, var(--k-ink) 80%, transparent); }
+.mk-kpi .k2-v { font-size: 28px; }
+
+/* Cajón de desglose (torta + tabla) debajo de cada fila de indicadores */
+.mk-drawer { margin: -2px 0 18px; }
+.mk-drawer[hidden] { display: none; }
+.mk-dcard { animation: mk-in .22s ease-out; }
+@keyframes mk-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.mk-donut-row { grid-template-columns: minmax(180px, 2fr) minmax(0, 5fr); }
+.mk-dcard.mk-wide .mk-donut-row { grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); }
+.mk-donut-row .tbl-wrap { max-height: 250px; margin: 0; }
+/* Varios desgloses en la misma fila (19/11: "al desglosar varios no se ve bien"): la torta arriba y la tabla completa
+   debajo, sin barras de desplazamiento a los lados; título más compacto para que no ocupe tres líneas. */
+.mk-dcard:not(.mk-wide) .mk-donut-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.mk-dcard:not(.mk-wide) .mk-donut-row > .chart { max-width: 260px; width: 100%; margin: 0 auto; }
+.mk-dcard:not(.mk-wide) .mk-donut-row > .tbl-wrap { overflow-x: hidden; max-height: 236px; }
+.mk-dcard:not(.mk-wide) .dl-tbl { table-layout: fixed; width: 100%; }
+.mk-dcard:not(.mk-wide) .dl-tbl th:first-child, .mk-dcard:not(.mk-wide) .dl-tbl td:first-child { width: 33%; max-width: none; }
+.mk-dcard:not(.mk-wide) .dl-tbl th:nth-child(2), .mk-dcard:not(.mk-wide) .dl-tbl td:nth-child(2) { width: 27%; }
+.mk-dcard:not(.mk-wide) .dl-tbl th:nth-child(3), .mk-dcard:not(.mk-wide) .dl-tbl td:nth-child(3) { width: 17%; }
+.mk-dcard:not(.mk-wide) .dl-tbl td { white-space: nowrap; }
+.mk-dcard:not(.mk-wide) .dl-tbl td:first-child .nm-cell { min-width: 0; }
+.mk-dcard:not(.mk-wide) .dl-tbl td:first-child .nm-cell > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mk-dcard:not(.mk-wide) .card-h h3 { font-size: 15px; line-height: 1.3; }
+.mk-dcard:not(.mk-wide) .card-h p { font-size: 12px; }
+.mk-dcard:not(.mk-wide) .mk-part i { display: none; } /* la mini barra no cabe en la columna angosta: queda el % */
+.mk-dcard { display: flex; flex-direction: column; }
+/* Botón "Ocultar desgloses (n)" en la barra de filtros: solo aparece con algún desglose abierto */
+.mk-hide-desg { display: inline-flex; align-items: center; gap: 6px; }
+.mk-hide-desg[hidden] { display: none; }
+.mk-hide-desg svg { width: 14px; height: 14px; }
+.mk-hide-desg b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 11px; }
+.mk-close { opacity: .8; }
+.mk-part { display: inline-flex; align-items: center; gap: 6px; }
+.mk-part i { display: inline-block; width: 36px; height: 5px; border-radius: 3px; background: var(--hair-2); overflow: hidden; }
+.mk-part em { display: block; height: 100%; border-radius: 3px; background: var(--s-blue); }
+
+/* Resumen Día / Hora: aviso de datos de ejemplo junto al subtítulo */
+.mk-sample { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--sample); background: var(--sample-bg); vertical-align: 1px; }
+.mk-sec6 .chart { transition: height .2s ease; }
+
+/* Tarjetas ampliadas */
+.card.expanded #mk-line, .card.expanded #mk-s6 { flex: 1 1 auto !important; height: auto !important; min-height: 320px !important; max-height: none !important; width: 100% !important; }
+.card.expanded .mk-donut-row .chart { height: 46vh !important; }
+.card.expanded .mk-donut-row .tbl-wrap { max-height: none; }
+
+@media (max-width: 1100px) {
+  .mk-kpis.g-3, .mk-kpis.g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mk-drawer.g-3 { grid-template-columns: minmax(0, 1fr); }
+}
+.mk-drawer-mob { display: none; }
+@media (max-width: 760px) {
+  .mk-kpis.g-3, .mk-kpis.g-4, .mk-drawer.g-2 { grid-template-columns: minmax(0, 1fr); }
+  .mk-donut-row, .mk-dcard.mk-wide .mk-donut-row { grid-template-columns: minmax(0, 1fr); }
+  .mk-tools { justify-content: flex-start !important; width: 100%; max-width: 100%; gap: 6px; }
+  .mk-desg-btn, .mk-sort { height: 30px; padding: 0 10px; font-size: 11.5px; max-width: 100%; white-space: nowrap; }
+  .mk-kpis { gap: 10px; margin-bottom: 10px; }
+  .mk-kpi { padding: 11px 13px !important; gap: 6px !important; }
+  .mk-kpi .k2-v { font-size: 22px; }
+  .mk-kpi .k2-spark { height: 28px; }
+  .mk-vs { margin-top: -4px; font-size: 11px; }
+  .mk-desg { padding: 4px 9px; font-size: 11px; }
+  .mk-sec1-desg > #mk-line { min-height: 260px; }
+  .mk-drawer-mob { display: block; margin: -2px 0 6px; }
+  .mk-drawer-mob[hidden] { display: none; }
+  .mk-side-col > .mk-mside { min-height: 200px; }
+}
+.mk-data-alert { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; background:color-mix(in srgb, var(--bad, #dc2626) 11%, var(--surface)); border:1px solid color-mix(in srgb, var(--bad, #dc2626) 40%, transparent); border-radius:14px; padding:12px 16px; margin-bottom:14px; }
+.mk-da-txt { display:flex; flex-direction:column; gap:2px; font-size:13px; color:var(--ink); min-width:0; }
+.mk-da-txt strong { color:var(--bad-ink, #dc2626); font-size:13.5px; }
+.mk-da-acts { display:flex; gap:8px; flex-wrap:wrap; }
+.mk-da-report { background:var(--bad, #dc2626); color:#fff; border-color:transparent; font-weight:600; }
+.mk-da-report:disabled { opacity:.65; cursor:default; }

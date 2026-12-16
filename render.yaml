@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: leads-crm-portfolio
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node seed.js && node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true

@@ -1,0 +1,66 @@
+/* Ring Central — estilos propios. Reutiliza styles.css y fastgem.css (tarjetas, tortas, tablas fg-tbl, calor naranja). */
+
+/* Sin subpestañas: el contenido deja 26 px bajo la barra de filtros, como las demás secciones. */
+#tabContent { margin-top: 26px; }
+.pg-blk > * + * { margin-top: 26px; }
+.pg-blk > .grid { margin-bottom: 0; }
+
+/* Torta + tabla (como Looker: la torta arriba y la tabla con sus columnas abajo). Las dos tarjetas de cada fila quedan
+   del mismo alto; la tabla se desplaza por dentro, con la cabecera y el Total fijos. */
+.rc-row { align-items: stretch; }
+.card.rc-card { display: flex; flex-direction: column; }
+.rc-pair { display: flex; flex-direction: column; gap: 8px; flex: 1 1 auto; min-height: 0; }
+.rc-pie { height: 230px; flex: 0 0 auto; }
+.rc-tw { flex: 1 1 auto; height: 344px; max-height: 344px; }
+.rc-tbl th, .rc-tbl td { padding: 8px 9px; font-size: 12.5px; }
+.rc-tbl th { font-size: 10.5px; white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.rc-tbl td { max-width: 240px; }
+.rc-tbl td.muted-t { color: var(--ink-2); font-size: 12px; }
+.rc-tbl .delta { font-size: 11.5px; padding: 0; background: none; gap: 3px; white-space: nowrap; }
+/* Las tablas de 5 y 6 columnas (Campaña, Rep) caben en media página sin barra horizontal: los nombres largos se
+   recortan con "…" (el nombre completo sale al pasar el mouse) y las columnas se aprietan. */
+.card.rc-card { container-type: inline-size; }
+@container (max-width: 640px) {
+  .rc-tbl th, .rc-tbl td { padding: 7px 5px; font-size: 12px; }
+  .rc-tbl th { font-size: 10px; letter-spacing: .2px; }
+  .rc-tbl td { max-width: 124px; }
+  .rc-tbl td.muted-t { font-size: 11.5px; max-width: 104px; }
+  .rc-tbl .nm-cell { display: inline-flex; max-width: 100%; min-width: 0; }
+  .rc-tbl .nm-cell > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .rc-tbl .delta { font-size: 11px; }
+  .rc-tbl .delta svg { width: 8px; height: 8px; }
+}
+.rc-tbl .delta.flat { color: var(--muted); }
+.rc-tbl tfoot td { background: var(--surface); font-weight: 800; }
+.card.expanded .rc-pie { height: 34vh !important; }
+.card.expanded .rc-tw { height: auto; max-height: calc(94vh - 34vh - 150px); }
+
+/* Tabla dinámica "Hora (Ring Central) / Answered": celdas de calor sólidas (como el amarillo de Looker, aquí en naranja). */
+.rc-hour-wrap { max-height: none; overflow-x: auto; }
+.rc-hour th, .rc-hour td { padding: 10px 7px; text-align: right; }
+.rc-hour th:first-child, .rc-hour td:first-child { text-align: left; white-space: nowrap; }
+.rc-hour td.hc { font-weight: 700; border-bottom-color: var(--surface); border-right: 2px solid var(--surface); }
+.rc-hour tbody tr:hover td.hc { filter: brightness(.96); }
+.rc-hour tbody td:first-child { color: var(--muted); font-style: italic; }
+
+/* Tabla final: Lead Rep y Cuenta se pueden pulsar para filtrar la sección. */
+.rc-final-wrap { max-height: 480px; }
+.rc-lnk { display: inline-flex; max-width: 100%; min-width: 0; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; }
+.rc-lnk:hover { background: var(--hair-2); }
+.rc-lnk.x-on { background: color-mix(in srgb, var(--xc) 14%, transparent); font-weight: 700; box-shadow: inset 3px 0 0 var(--xc); }
+.rc-lnk.x-off { opacity: .45; }
+
+@media (max-width: 1100px) {
+  .rc-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .rc-pie { height: 210px; }
+  .rc-tw { height: auto; max-height: 360px; }
+  .rc-tbl th, .rc-tbl td { padding: 7px 6px; font-size: 12px; }
+  .rc-tbl td { max-width: 150px; }
+  /* Tabla final: los nombres pasan a dos líneas en vez de montarse sobre la columna siguiente. */
+  .rc-final-wrap .rc-tbl td { white-space: normal; }
+  .rc-final-wrap .nm-cell { align-items: flex-start; }
+  .rc-final-wrap .nm-cell .sw-dot { margin-top: 4px; }
+  .rc-final-wrap .nm-cell > span:last-child { overflow: visible; }
+}

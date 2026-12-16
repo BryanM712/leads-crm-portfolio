@@ -1,0 +1,31 @@
+/* =========================================================
+   Fastgem Leads — estilos propios (sobre css/styles.css y secciones/fastgem/css/fastgem.css)
+   ========================================================= */
+/* Fila "Sin ubicación (0)" al final de las tablas del mapa: no es clicable y va atenuada */
+.fg-tbl tr.no-loc td { color: var(--muted); font-style: italic; border-top: 1px dashed var(--hair); cursor: default; }
+/* Sin subpestañas (están ocultas), el contenido quedaba pegado a la barra de filtros: mismo espacio de 26 px que
+   dejan las subpestañas en las demás secciones (pedido del usuario 17/11). */
+#tabContent { margin-top: 26px; }
+/* Página única (como Looker): cada bloque con el mismo espacio que tenían las subpestañas */
+#tabContent > .pg-blk + .pg-blk { margin-top: 34px; }
+.pg-blk > * + * { margin-top: 26px; }
+.pg-blk > .grid { margin-bottom: 0; }
+/* Controles de Looker sobre su bloque (Cuentas + Campaign, Lead Rep + Rep): pegados a la gráfica que filtran */
+.blk-f { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pg-blk > .blk-f + * { margin-top: 12px; }
+/* Cuentas · Campaign necesita más ancho que la torta (6 columnas de Looker) */
+.g-cta { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+@media (max-width: 1100px) { .g-cta { grid-template-columns: 1fr; } }
+/* Tabla junto a la torta: sin desplazamiento propio, así que su fila Total no va fija (si no, sube sobre los títulos) */
+.dl-tbl tfoot td { position: static; }
+/* Tablas del mapa: barra de % más corta para que quepa "Conversión leads" */
+.map-tbl .fg-tbl .bar-cell .track { width: 44px; }
+.map-tbl .fg-tbl th, .map-tbl .fg-tbl td { padding-left: 8px; padding-right: 8px; }
+/* Ubicación leads (estructura de Looker): mapa a la izquierda; filtros State / City sobre la tabla, a la derecha.
+   La tabla tiene 6 columnas, así que lleva más ancho que en Fastgem. */
+.g-map.g-loc { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+.map-ttl { font-size: 13px; font-weight: 700; color: var(--ink-2); text-align: center; margin-bottom: 4px; }
+.loc-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.loc-f { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.loc-f .map-clear { margin-left: auto; }
+.g-loc .map-tbl { max-height: 430px; }

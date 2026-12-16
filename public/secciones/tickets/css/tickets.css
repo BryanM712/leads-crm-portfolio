@@ -1,0 +1,99 @@
+/* Tickets (Gestión CRM). Sigue docs/GUIA_VISUAL_HUB.md: solo variables de hub (claro y oscuro),
+   bordes de 1px, tarjetas de 12-16px, iconos de contorno y cifras tabulares.
+   Todas las clases empiezan por "tk-" para no chocar con las de hub. */
+/* better-ui: sombras en capas para dar relieve; los bordes quedan solo para separar, entradas y estados.
+   Claro: anillo de 1px + elevación + profundidad. Oscuro: solo un anillo blanco (las sombras no se ven). */
+:root {
+  --tk-sombra: 0px 0px 0px 1px oklch(0 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.06), 0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --tk-sombra-hover: 0px 0px 0px 1px oklch(0 0 0 / 0.08), 0px 1px 2px -1px oklch(0 0 0 / 0.08), 0px 2px 4px 0px oklch(0 0 0 / 0.06);
+}
+[data-theme="dark"] {
+  --tk-sombra: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --tk-sombra-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+}
+#sectionTickets { color: var(--text-primary); }
+.tk { display: flex; flex-direction: column; gap: 16px; font-variant-numeric: tabular-nums; }
+/* better-ui: el trazo del ícono sigue el peso del texto vecino (1.5px con texto normal, 2px con seminegrita),
+   medido en píxeles reales gracias a non-scaling-stroke. */
+.tk-icono { width: 14px; height: 14px; flex-shrink: 0; stroke-width: 1.5; }
+.tk-icono * { vector-effect: non-scaling-stroke; }
+.tk-boton .tk-icono, .tk-opcion .tk-icono, .tk-insignia .tk-icono { stroke-width: 2; }
+.tk-tenue { color: var(--text-muted); font-size: 12.5px; }
+
+.tk-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tk-barra .tk-boton { margin-left: auto; }
+.tk-selector { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid transparent; box-shadow: var(--tk-sombra); background: var(--bg-secondary); }
+.tk-opcion {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px; border-radius: 999px;
+  border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tk-opcion[aria-selected="true"] { background: var(--bg-card); color: var(--accent); box-shadow: var(--shadow); }
+.tk-cuenta { min-width: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; line-height: 18px; text-align: center; background: var(--bg-card); border: 1px solid var(--border); }
+.tk-opcion[aria-selected="true"] .tk-cuenta { border-color: var(--accent); }
+
+.tk-boton {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 999px;
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  border: 1px solid transparent; box-shadow: var(--tk-sombra); background: var(--bg-card); color: var(--text-primary);
+  transition-property: box-shadow, color; transition-duration: 150ms; transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+/* better-ui: 2px menos de relleno del lado del ícono para que se vea centrado. */
+.tk-boton:has(> svg:first-child) { padding-inline-start: 11px; }
+.tk-boton--principal { background: var(--accent); border-color: var(--accent); box-shadow: none; color: #fff; }
+@media (hover: hover) {
+  .tk-boton:hover:not(:disabled) { box-shadow: var(--tk-sombra-hover); color: var(--accent); }
+  .tk-boton--principal:hover:not(:disabled) { box-shadow: none; color: #fff; filter: brightness(1.08); }
+}
+.tk-boton:disabled { opacity: 0.5; cursor: not-allowed; }
+.tk-boton:focus-visible, .tk-opcion:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tk-lista { display: flex; flex-direction: column; gap: 12px; }
+.tk-tarjeta {
+  background: var(--bg-card); border: 1px solid transparent; border-left-width: 3px; border-radius: var(--radius-lg, 14px);
+  box-shadow: var(--tk-sombra); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.tk-tarjeta--pendiente { border-left-color: var(--warning); }
+.tk-tarjeta--en_revision { border-left-color: var(--accent); }
+.tk-tarjeta--resuelto { border-left-color: var(--success); }
+.tk-cabeza { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tk-numero { font-size: 14px; }
+.tk-fecha { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+.tk-insignia {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap;
+}
+.tk-orbe { --t: 14px; }
+.tk-insignia--urgente { border-color: var(--danger); color: var(--danger); }
+.tk-estado--pendiente { border-color: var(--warning); color: var(--warning); }
+.tk-estado--en_revision { border-color: var(--accent); color: var(--accent); }
+.tk-estado--resuelto { border-color: var(--success); color: var(--success); }
+.tk-quien { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--text-secondary); }
+.tk-descripcion { margin: 0; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.tk-detalle summary { cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+.tk-datos { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 6px 14px; margin: 8px 0 0; font-size: 12.5px; }
+.tk-datos dt { color: var(--text-muted); }
+.tk-datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; display: flex; align-items: flex-start; gap: 5px; }
+.tk-datos dd.tk-largo { display: block; }
+
+.tk-editor { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--border); }
+.tk-editor-fila { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.tk-entrada {
+  min-height: 32px; padding: 6px 10px; border-radius: var(--radius-sm, 8px); border: 1px solid var(--border);
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 12.5px;
+}
+.tk-entrada:focus { outline: 0; border-color: var(--accent); }
+.tk-nota { flex: 1; min-width: 220px; resize: vertical; }
+.tk-aviso { font-size: 12px; color: var(--text-muted); min-height: 1em; }
+
+.tk-vacio { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 16px; color: var(--text-muted); text-align: center; }
+.tk-vacio .tk-icono { width: 28px; height: 28px; }
+.tk-vacio p { margin: 0; font-size: 13.5px; }
+
+@media (max-width: 600px) {
+  .tk-barra .tk-boton { margin-left: 0; }
+  .tk-fecha { margin-left: 0; width: 100%; }
+  .tk-datos { grid-template-columns: 1fr; }
+}

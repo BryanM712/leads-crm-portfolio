@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin — HUB ALLITECH</title>
+  <link rel="stylesheet" href="/css/style.css?v=1.18.23">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js?v=1.18.23"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link href="/css/marketing-form.css" rel="stylesheet" />
+  <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+  <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+<style>
+.multi-select-dropdown { position: relative; display: inline-block; margin-right: 10px; margin-bottom: 10px; }
+.multi-select-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); cursor: pointer; font-size: 13px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between; min-width: 150px; }
+.multi-select-btn::after { content: "▼"; font-size: 10px; margin-left: 8px; }
+.multi-select-menu { display: flex; position: absolute; top: 100%; left: 0; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; min-width: 220px; max-height: 300px; display: flex; flex-direction: column; margin-top: 4px; }
+.multi-select-menu.hidden { display: none !important; }
+.multi-select-search { padding: 8px; border-bottom: 1px solid var(--border); }
+.multi-select-search input { width: 100%; padding: 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 12px; box-sizing: border-box; background: var(--bg-primary); color: var(--text-primary); }
+.multi-select-list { max-height: 200px; overflow-y: auto; padding: 4px 0; }
+.multi-select-option { display: flex; align-items: center; padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--text-primary); }
+.multi-select-option:hover { background: var(--bg-secondary); }
+.multi-select-option input { margin-right: 8px; cursor: pointer; }
+.multi-select-actions { display: flex; justify-content: space-between; padding: 8px; border-top: 1px solid var(--border); background: var(--bg-secondary); border-radius: 0 0 6px 6px; }
+.multi-select-actions button { font-size: 11px; padding: 4px 8px; cursor: pointer; border: none; background: transparent; color: var(--accent); }
+.multi-select-actions button:hover { text-decoration: underline; }
+/* Team Sales Cards */
+.team-sales-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+.team-sales-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+  border-color: var(--accent);
+}
+
+      .pill-toggle { position:relative; display:inline-flex; align-items:center; background:var(--bg-secondary); border:1px solid var(--border); border-radius:30px; padding:2px; cursor:pointer; width:160px; height:32px; user-select:none; }
+      .pill-toggle input { display:none; }
+      .pill-toggle-bg { position:absolute; left:2px; top:2px; width:calc(50% - 2px); height:calc(100% - 4px); background:#f59e0b; border-radius:30px; transition:0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow:0 1px 3px rgba(0,0,0,0.2); }
+      .pill-toggle input:checked ~ .pill-toggle-bg { transform:translateX(100%); }
+      .pill-toggle-label { z-index:1; flex:1; text-align:center; font-size:12px; font-weight:600; color:var(--text); transition:0.3s; }
+      .pill-toggle-label.left { color:#000; }
+      .pill-toggle input:checked ~ .pill-toggle-label.left { color:var(--text); }
+      .pill-toggle input:checked ~ .pill-toggle-label.right { color:#000; }
+
+</style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <div class="brand-icon">📊</div>
+          <div>
+            <div class="brand-name">HUB ALLITECH</div>
+            <div class="brand-sub">Panel Administrador</div>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-user">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Admin</div>
+          <div class="user-role" style="color:var(--accent);">Administrador</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Dashboard</div>
+        
+        <button class="nav-item active" id="navAnalisis" onclick="showSection('analisis')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 16V8"/><path d="M12 16v-4"/><path d="M17 16v-2"/></svg> Dashboard Leads
+        </button>
+        <button class="nav-item" id="navMarketing" onclick="showSection('marketing')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Dashboard
+        </button>
+
+        <div class="nav-section-label" style="margin-top:16px;">Gestión</div>
+        <button class="nav-item" id="navAllLeads" onclick="showSection('allLeads')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Leads
+          <span class="nav-badge danger" id="navUnassignedCount" style="display:none;"></span>
+        </button>
+        <button class="nav-item" id="navTeamSales" onclick="showSection('teamSales')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Team Sales
+        </button>
+        <button class="nav-item" id="navTeam" onclick="showSection('team')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> Usuarios
+        </button>
+                <button class="nav-item" id="navSolicitudes" onclick="showSection('solicitudes')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg> Solicitudes Marketing
+        </button>
+        <button class="nav-item" id="navEtl" onclick="showSection('etl')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg> Carga de Datos (ETL)
+        </button>
+        <button class="nav-item" id="navDocs" onclick="showSection('docs')">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg> Documentación HUB
+        </button>
+        <div class="nav-section-label" style="margin-top:16px;">Mi Cuenta</div>
+        <button class="nav-item" onclick="window.location='/leads-user'">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg> Vista Asesor
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+                <div class="theme-switch-wrapper" style="display:flex;justify-content:center;padding:15px 0;">
+          <label class="neu-theme-switch">
+            <input type="checkbox" id="themeToggleSwitch" onchange="toggleTheme()">
+            <div class="neu-slider">
+              <span class="neu-label neu-label-light">LIGHT<br>MODE</span>
+              <span class="neu-label neu-label-dark">DARK<br>MODE</span>
+              <div class="neu-thumb">
+                <svg class="neu-icon neu-icon-sun" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                <svg class="neu-icon neu-icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              </div>
+            </div>
+          </label>
+        </div>
+        <button class="nav-item" onclick="logout()">
+          <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg> Cerrar Sesión
+        </button>
+        <div style="text-align:center; padding-top:10px; font-size:11px; color:var(--text-muted); border-top: 1px solid var(--border-light); margin-top:10px;">v1.18.22</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="top-bar">
+        <div class="top-bar-title">
+          <h2 id="sectionTitle">Resumen General</h2>
+          <p id="sectionSubtitle">Métricas globales de conversión</p>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;">
+          
+            <div id="leadsSyncButtons" style="display:flex;gap:12px;align-items:center;">
+              <button class="btn btn-ghost btn-sm" onclick="abrirImportarHoja()" title="Cargar leads a mano cuando el sync falla" style="display:inline-flex;align-items:center;gap:5px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>Cargar leads
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btnSyncSheets" onclick="sincronizarSheets()" title="Trae los leads nuevos desde Google Sheets" style="display:inline-flex;align-items:center;gap:5px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Traer de Sheets
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btnRefresh" onclick="refreshAll()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Actualizar
+          </button>
+          <span id="lastUpdateInfo" style="font-size:11px;color:var(--text-muted);white-space:nowrap;"></span>
+            </div>
+            
+            <div id="marketingConfigButtons" style="display:none;gap:12px;align-items:center;">
+              <button class="btn btn-primary btn-sm" onclick="abrirConfiguracionMkt()" title="Configuración de Proveedores, Puntos y Diccionario" style="display:inline-flex;align-items:center;gap:5px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> CONFIGURACIÓN
+              </button>
+              <button class="btn btn-ghost btn-sm" onclick="if(typeof renderEtlData !== 'undefined') { renderEtlData(); } else { alert('Módulo ETL no cargado'); }" style="display:inline-flex;align-items:center;gap:5px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Actualizar Gráficas
+              </button>
+              <span id="lastUpdateEtlInfo" style="font-size:11px;color:var(--text-muted);white-space:nowrap;"></span>
+            </div>
+        </div>
+      </div>
+
+      <div class="page-content">
+        <!-- ANÁLISIS UNIFICADO (tabs: Resumen · Por Asesor · Por Cuenta) -->
+        <div id="sectionAnalisis" style="display:none;">
+
+            <!-- FILTER BAR -->
+            <div id="overviewFilterBar" style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <div style="position:relative;">
+                <button id="periodPickerBtn" onclick="togglePeriodPicker(event)" style="display:flex;align-items:center;gap:7px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:6px 10px 6px 12px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  <span id="periodBtnLabel">30 días</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="periodPickerDropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);z-index:200;box-shadow:var(--shadow-lg);min-width:210px;padding:4px 0;">
+                  <button class="quick-date-btn active" data-preset="today" onclick="setQuickDate('today')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Hoy</button>
+                  <button class="quick-date-btn" data-preset="yesterday" onclick="setQuickDate('yesterday')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Ayer</button>
+                  <button class="quick-date-btn" data-preset="7" onclick="setQuickDate('7')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">7 días</button>
+                  <button class="quick-date-btn" data-preset="30" onclick="setQuickDate('30')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">30 días</button>
+                  <button class="quick-date-btn" data-preset="month" onclick="setQuickDate('month')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Este mes</button>
+                  <button class="quick-date-btn" data-preset="90" onclick="setQuickDate('90')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Trimestre</button>
+                  <button class="quick-date-btn" data-preset="all" onclick="setQuickDate('all')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Origen</button>
+                  <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
+                  <div style="padding:2px 16px 6px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Personalizado</div>
+                  <div style="display:flex;gap:8px;padding:0 12px 10px;">
+                    <div style="flex:1;">
+                      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px;">Desde</label>
+                      <input type="date" id="filterFrom" class="form-control" style="font-size:12px;padding:5px 8px;" onchange="onFilterChange()">
+                    </div>
+                    <div style="flex:1;">
+                      <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px;">Hasta</label>
+                      <input type="date" id="filterTo" class="form-control" style="font-size:12px;padding:5px 8px;" onchange="onFilterChange()">
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div style="width:1px;height:28px;background:var(--border);margin:0 4px;"></div>
+              <select id="filterCuenta" class="form-control" style="width:auto;font-size:13px;padding:6px 32px 6px 10px;min-width:140px;" onchange="onFilterChange()">
+                <option value="">Todas las cuentas</option>
+              </select>
+              <select id="filterCampaign" class="form-control" style="width:auto;font-size:13px;padding:6px 32px 6px 10px;min-width:160px;" onchange="onFilterChange()">
+                <option value="">Todas las campañas</option>
+              </select>
+              <select id="filterAsesor" class="form-control" style="width:auto;font-size:13px;padding:6px 32px 6px 10px;min-width:150px;" onchange="onFilterChange()">
+                <option value="">Todos los asesores</option>
+              </select>
+              <select id="filterLeadRep" class="form-control" style="display:none;width:auto;font-size:13px;padding:6px 32px 6px 10px;min-width:160px;" onchange="onFilterChange()">
+                <option value="">Todos los grupos</option>
+              </select>
+            </div>
+          <!-- Tab bar -->
+          <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px;">
+            <button id="tabResumen" class="analytics-tab active" onclick="showAnalisisTab('resumen')"
+              style="padding:10px 22px;border:none;background:none;cursor:pointer;font-size:14px;font-weight:600;color:var(--accent);border-bottom:2px solid var(--accent);margin-bottom:-2px;transition:all .15s;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 16V8"/><path d="M12 16v-4"/><path d="M17 16v-2"/></svg>Resumen
+            </button>
+            <button id="tabAsesores" class="analytics-tab" onclick="showAnalisisTab('asesores')"
+              style="padding:10px 22px;border:none;background:none;cursor:pointer;font-size:14px;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Por Asesor
+            </button>
+            <button id="tabCuentas" class="analytics-tab" onclick="showAnalisisTab('cuentas')"
+              style="padding:10px 22px;border:none;background:none;cursor:pointer;font-size:14px;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Por Cuenta
+            </button>
+            
+          </div>
+
+          <!-- TAB: Resumen -->
+          <div id="analisisTabResumen">
+            <div class="stats-grid" id="globalStatsGrid">
+              <div class="stat-card">
+                <div class="stat-icon" style="background:var(--info-bg);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg></div>
+                <div class="stat-value" id="s_total">—</div>
+                <div class="stat-label">Total Leads</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background:var(--warning-bg);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <div class="stat-value" id="s_sinAsignar">—</div>
+                <div class="stat-label">Sin Asignar</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background:var(--success-bg);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13.5 19.79 19.79 0 0 1 1.57 4.9 2 2 0 0 1 3.54 2.72h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 10a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+                <div class="stat-value" id="s_contestaron">—</div>
+                <div class="stat-label">Contestaron</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(168,85,247,0.1);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+                <div class="stat-value" id="s_ventas">—</div>
+                <div class="stat-label">Ventas Cerradas</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background:var(--info-bg);"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+                <div class="stat-value" id="s_convRate">—</div>
+                <div class="stat-label">Tasa de Conversión</div>
+              </div>
+            </div>
+
+            <!-- FUNNEL COMERCIAL -->
+            <div class="card" style="margin-top:24px;margin-bottom:16px;">
+              <div class="card-header">
+                <h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> Embudo Comercial</h3>
+              </div>
+              <div class="card-body" style="padding:16px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;overflow-x:auto;">
+                  <div style="flex:1;min-width:140px;background:var(--bg-secondary);border-radius:4px;padding:16px;text-align:center;border-top:4px solid var(--info);">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Total Leads</div>
+                    <div style="font-size:24px;font-weight:700;margin:8px 0;color:var(--text);" id="funnel_total">—</div>
+                    <div style="font-size:12px;color:var(--text-muted);font-weight:600;">100%</div>
+                  </div>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--border);flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+                  <div style="flex:1;min-width:140px;background:var(--bg-secondary);border-radius:4px;padding:16px;text-align:center;border-top:4px solid var(--success);">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Contactados</div>
+                    <div style="font-size:24px;font-weight:700;margin:8px 0;color:var(--text);" id="funnel_contactos">—</div>
+                    <div style="font-size:12px;color:var(--text-muted);font-weight:600;" id="funnel_contactos_pct">—</div>
+                  </div>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--border);flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+                  <div style="flex:1;min-width:140px;background:var(--bg-secondary);border-radius:4px;padding:16px;text-align:center;border-top:4px solid var(--warning);">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Pendientes / Seg.</div>
+                    <div style="font-size:24px;font-weight:700;margin:8px 0;color:var(--text);" id="funnel_pendientes">—</div>
+                    <div style="font-size:12px;color:var(--text-muted);font-weight:600;" id="funnel_pendientes_pct">—</div>
+                  </div>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--border);flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+                  <div style="flex:1;min-width:140px;background:var(--bg-secondary);border-radius:4px;padding:16px;text-align:center;border-top:4px solid rgba(168,85,247,1);">
+                    <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;font-weight:700;">Ventas Cerradas</div>
+                    <div style="font-size:24px;font-weight:700;margin:8px 0;color:var(--text);" id="funnel_ventas">—</div>
+                    <div style="font-size:12px;color:var(--text-muted);font-weight:600;" id="funnel_ventas_pct">—</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:8px;">
+              <div class="card">
+                <div class="card-header"><h3 id="timelineChartTitle"><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Leads por Día</h3><span class="badge badge-sin_asignar" title="Los datos se guardan en UTC y se convierten al mostrarlos">Hora de Colombia (UTC−5)</span></div>
+                <div class="card-body"><canvas id="timelineChart" height="220"></canvas></div>
+                <div id="timelineNaInfo" style="display:none;padding:6px 16px 12px;"></div>
+              </div>
+              <div class="card">
+                <div class="card-header"><h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg> Estado de los Leads</h3></div>
+                <div class="card-body" style="padding:16px;height:320px;position:relative;">
+                  <canvas id="statusChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:24px;">
+              <div class="card-header">
+                <h3 id="heatmapTitle"><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg> Mapa de Calor — <span id="heatmapPeriod">Últimos 30 días</span></h3>
+                <!-- Las horas salen de columnas guardadas en UTC y se convierten a
+                     Bogota al consultarlas. Se rotula para que nadie vuelva a leer
+                     la franja de la tarde cinco horas corrida. -->
+                <span class="badge badge-sin_asignar" title="Los datos se guardan en UTC y se convierten al mostrarlos">Hora de Colombia (UTC−5)</span>
+              </div>
+              <div class="card-body" style="overflow-x:auto;">
+                <div id="heatmapContainer" style="min-width: 600px; display: grid; gap: 4px; padding-bottom:10px;">
+                  <!-- Heatmap grid generated by JS -->
+                </div>
+                <div id="heatmapNaInfo" style="display:none;padding:6px 4px 4px;"></div>
+              </div>
+            </div>
+          </div><!-- /analisisTabResumen -->
+
+          <!-- TAB: Por Asesor -->
+          <div id="analisisTabAsesores" style="display:none;">
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Rendimiento por Asesor</h3>
+                <input type="text" id="searchAsesores" class="form-control" placeholder="Buscar asesor..." style="width:250px;font-size:13px;padding:6px 12px;" onkeyup="filterTable('advisorsTableBody', this.value, 0)">
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="data-table" id="advisorsTable">
+                  <thead>
+                    <tr>
+                      <th>Asesor</th>
+                      <th>Total Leads</th>
+                      <th>Contestaron</th>
+                      <th>% Contacto</th>
+                      <th>Ventas</th>
+                      <th>% Conversión</th>
+                      <th>Agendados</th>
+                      <th>Pendientes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="advisorsTableBody">
+                    <tr><td colspan="7" style="text-align:center;color:var(--text-muted);">Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div><!-- /analisisTabAsesores -->
+
+          <!-- TAB: Por Cuenta -->
+          <div id="analisisTabCuentas" style="display:none;">
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+                <h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg> Rendimiento por Cuenta</h3>
+                <input type="text" id="searchCuentas" class="form-control" placeholder="Buscar cuenta o campaña..." style="width:250px;font-size:13px;padding:6px 12px;" onkeyup="filterTable('campaignsTableBody', this.value, [0, 1])">
+              </div>
+              <div style="overflow-x:auto;">
+                <table class="data-table" id="campaignsTable">
+                    <thead>
+                      <tr>
+                        <th>Cuenta</th>
+                        <th>Campaña</th>
+                        <th>Total Leads</th>
+                        <th>Contestaron</th>
+                        <th>Ventas</th>
+                        <th>% Conversión</th>
+                      </tr>
+                    </thead>
+                    <tbody id="campaignsTableBody">
+                      <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">Cargando...</td></tr>
+                    </tbody>
+                </table>
+              </div>
+            </div>
+          </div><!-- /analisisTabCuentas -->
+
+        </div>
+            <!-- /sectionAnalisis -->
+
+        <!-- DASHBOARD MARKETING (ETL) -->
+        <div id="sectionMarketing" style="display:none;">
+
+            <!-- SUBTABS DEL DASHBOARD -->
+            <div style="display:flex; border-bottom:1px solid var(--border); margin-bottom:20px; gap:20px; flex-wrap:wrap;">
+              <button class="nav-item active" id="subtabMktGeneral" onclick="switchMktSubtab('general')" style="background:transparent; border:none; padding:10px 5px; font-weight:600; color:var(--accent); border-bottom:2px solid var(--accent); border-radius:0; cursor:pointer;">Marketing</button>
+              <button class="nav-item" id="subtabMktVentas" onclick="switchMktSubtab('ventas')" style="background:transparent; border:none; padding:10px 5px; color:var(--text-muted); cursor:pointer;">Grupo de Ventas</button>
+              <button class="nav-item" id="subtabMktLeadRep" onclick="switchMktSubtab('leadrep')" style="background:transparent; border:none; padding:10px 5px; color:var(--text-muted); cursor:pointer;">Lead Rep</button>
+              <button class="nav-item" id="subtabMktAsesor" onclick="switchMktSubtab('asesor')" style="background:transparent; border:none; padding:10px 5px; color:var(--text-muted); cursor:pointer;">Asesor (Puntos y Comisiones)</button>
+            </div>
+
+            <div id="mktSubtabGeneral">
+
+            
+              <!-- MAPPING CONFIGURATION -->
+              <!-- FILTER BAR FOR MARKETING -->
+            <div id="mktFilterBar" style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                
+                <!-- Rango de Fechas -->
+                <div style="position:relative;">
+                  <button id="mktPeriodPickerBtn" onclick="toggleMktPeriodPicker(event)" style="display:flex;align-items:center;gap:7px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;padding:6px 10px 6px 12px;font-size:13px;color:var(--text);cursor:pointer;white-space:nowrap;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span id="mktPeriodBtnLabel">Este mes (sin hoy)</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div id="mktPeriodPickerDropdown" style="display:none;position:absolute;top:calc(100% + 6px);left:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);z-index:200;box-shadow:var(--shadow-lg);min-width:210px;padding:4px 0;">
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="today" onclick="mktSetQuickDate('today')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Hoy</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="yesterday" onclick="mktSetQuickDate('yesterday')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Ayer</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="7" onclick="mktSetQuickDate('7')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">7 días</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="30" onclick="mktSetQuickDate('30')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">30 días</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="month" onclick="mktSetQuickDate('month')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Este mes completo</button>
+                    <button class="quick-date-btn mkt-quick-date-btn active" data-preset="month_to_yesterday" onclick="mktSetQuickDate('month_to_yesterday')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Este mes (sin hoy)</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="90" onclick="mktSetQuickDate('90')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Trimestre</button>
+                    <button class="quick-date-btn mkt-quick-date-btn" data-preset="all" onclick="mktSetQuickDate('all')" style="display:block;width:100%;text-align:left;border-radius:4px;padding:8px 16px;font-size:13px;">Origen</button>
+                    
+                    <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
+                    <div style="padding:2px 16px 6px;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">Personalizado</div>
+                    <div style="display:flex;gap:8px;padding:0 12px 10px;">
+                      <div style="flex:1;">
+                        <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px;">Desde</label>
+                        <input type="date" id="mktFilterFrom" class="form-control" style="font-size:12px;padding:5px 8px;" onchange="renderMktDashboard()" onclick="this.showPicker && this.showPicker()">
+                      </div>
+                      <div style="flex:1;">
+                        <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:3px;">Hasta</label>
+                        <input type="date" id="mktFilterTo" class="form-control" style="font-size:12px;padding:5px 8px;" onchange="renderMktDashboard()" onclick="this.showPicker && this.showPicker()">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                
+    <style>
+      .mkt-multi-dd { position:relative; display:inline-block; }
+      .mkt-multi-btn { display:flex; align-items:center; gap:6px; background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:13px; color:var(--text); cursor:pointer; white-space:nowrap; }
+      .mkt-multi-btn .badge { background:var(--accent); color:#fff; padding:1px 6px; border-radius:10px; font-size:10px; font-weight:700; }
+      .mkt-multi-panel { display:none; position:absolute; top:calc(100% + 4px); left:0; background:var(--bg-card); border:1px solid var(--border); border-radius:8px; z-index:300; box-shadow:var(--shadow-lg); min-width:240px; max-height:340px; overflow:hidden; }
+      .mkt-multi-panel .search-box { padding:8px; border-bottom:1px solid var(--border); }
+      .mkt-multi-panel .search-box input { width:100%; padding:5px 8px; font-size:12px; border:1px solid var(--border); border-radius:4px; background:var(--bg-secondary); color:var(--text); }
+      .mkt-multi-panel .quick-btns { display:flex; gap:4px; padding:6px 8px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+      .mkt-multi-panel .quick-btns button { padding:3px 8px; font-size:11px; border-radius:12px; border:1px solid var(--border); background:var(--bg-secondary); color:var(--text); cursor:pointer; font-weight:600; }
+      .mkt-multi-panel .quick-btns button:hover { background:var(--accent); color:#fff; border-color:var(--accent); }
+      .mkt-multi-panel .options-list { max-height:220px; overflow-y:auto; padding:4px 0; }
+      .mkt-multi-panel .options-list label { display:flex; align-items:center; gap:6px; padding:5px 10px; font-size:12px; color:var(--text); cursor:pointer; }
+      .mkt-multi-panel .options-list label:hover { background:var(--bg-secondary); }
+    </style>
+
+                <div style="width:1px;height:24px;background:var(--border);margin:0 4px;"></div>
+
+                <!-- Filtro Cuentas (Multi-select) -->
+                <div class="mkt-multi-dd" id="mktFilterCuentaDD">
+                  <button class="mkt-multi-btn" onclick="toggleMktMultiPanel('mktFilterCuentaDD', event)">
+                    Cuentas <span class="badge" id="mktCuentaBadge">0</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="mkt-multi-panel">
+                    <div class="search-box"><input type="text" placeholder="Buscar cuenta..." oninput="filterMktMultiOptions(this, 'mktFilterCuentaDD')"></div>
+                    <div class="quick-btns">
+                      <button onclick="mktMultiSelectAll('mktFilterCuentaDD')">Sel. todo</button>
+                      <button onclick="mktMultiClearAll('mktFilterCuentaDD')">Limpiar</button>
+                      <button onclick="mktQuickFilterCali('mktFilterCuentaDD')" style="background:#f59e0b;color:#000;border-color:#f59e0b;">Marketing Cali</button>
+                      <button onclick="mktQuickFilterOtros('mktFilterCuentaDD')">Otros</button>
+                    </div>
+                    <div class="options-list" id="mktCuentaOptions"></div>
+                  </div>
+                </div>
+
+                <!-- Filtro Campañas (Multi-select) -->
+                <div class="mkt-multi-dd" id="mktFilterCampanaDD">
+                  <button class="mkt-multi-btn" onclick="toggleMktMultiPanel('mktFilterCampanaDD', event)">
+                    Campañas <span class="badge" id="mktCampanaBadge">0</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="mkt-multi-panel">
+                    <div class="search-box"><input type="text" placeholder="Buscar campaña..." oninput="filterMktMultiOptions(this, 'mktFilterCampanaDD')"></div>
+                    <div class="quick-btns">
+                      <button onclick="mktMultiSelectAll('mktFilterCampanaDD')">Sel. todo</button>
+                      <button onclick="mktMultiClearAll('mktFilterCampanaDD')">Limpiar</button>
+                    </div>
+                    <div class="options-list" id="mktCampanaOptions"></div>
+                  </div>
+                </div>
+
+                <!-- Filtro Lead Rep (Multi-select) -->
+                <div class="mkt-multi-dd" id="mktFilterLeadRepDD">
+                  <button class="mkt-multi-btn" onclick="toggleMktMultiPanel('mktFilterLeadRepDD', event)">
+                    Lead Rep <span class="badge" id="mktLeadRepBadge">0</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="mkt-multi-panel">
+                    <div class="search-box"><input type="text" placeholder="Buscar Lead Rep..." oninput="filterMktMultiOptions(this, 'mktFilterLeadRepDD')"></div>
+                    <div class="quick-btns">
+                      <button onclick="mktMultiSelectAll('mktFilterLeadRepDD')">Sel. todo</button>
+                      <button onclick="mktMultiClearAll('mktFilterLeadRepDD')">Limpiar</button>
+                      <button onclick="mktQuickFilterLeadRepCali('mktFilterLeadRepDD')" style="background:#f59e0b;color:#000;border-color:#f59e0b;">Cali</button>
+                      <button onclick="mktQuickFilterLeadRepOtros('mktFilterLeadRepDD')">Otros</button>
+                    </div>
+                    <div class="options-list" id="mktLeadRepOptions"></div>
+                  </div>
+                </div>
+
+                <!-- Filtro Rep (Multi-select) -->
+                <div class="mkt-multi-dd" id="mktFilterRepDD">
+                  <button class="mkt-multi-btn" onclick="toggleMktMultiPanel('mktFilterRepDD', event)">
+                    Rep <span class="badge" id="mktRepBadge">0</span>
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="mkt-multi-panel">
+                    <div class="search-box"><input type="text" placeholder="Buscar Rep..." oninput="filterMktMultiOptions(this, 'mktFilterRepDD')"></div>
+                    <div class="quick-btns">
+                      <button onclick="mktMultiSelectAll('mktFilterRepDD')">Sel. todo</button>
+                      <button onclick="mktMultiClearAll('mktFilterRepDD')">Limpiar</button>
+                    </div>
+                    <div class="options-list" id="mktRepOptions"></div>
+                  </div>
+                </div>
+
+                <div style="width:1px;height:24px;background:var(--border);margin:0 4px;"></div>
+
+                <!-- Switch Cuentas/Campañas (pill toggle) -->
+                <div style="margin-left:auto; display:flex; align-items:center;">
+                  <label class="pill-toggle">
+                    <input type="checkbox" id="mktGroupToggle" onchange="renderMktDashboard()">
+                    <div class="pill-toggle-bg"></div>
+                    <span class="pill-toggle-label left">Cuentas</span>
+                    <span class="pill-toggle-label right">Campañas</span>
+                  </label>
+                </div>
+
+            </div>
+            
+            
+              
+              <!-- KPI Cards Grid -->
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));gap:12px;margin-bottom:20px;">
+                
+                <!-- Card 1: CPC -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20v-8"/><path d="M8 12l4-4 4 4"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">CPC</div>
+                    <div id="mktKpiCpc" style="font-size:22px;font-weight:bold;">$5.68</div>
+                    <div id="mktDeltaCpc" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8593; $0.00</div>
+                  </div>
+                </div>
+
+                <!-- Card 2: CTR -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">CTR</div>
+                    <div id="mktKpiCtr" style="font-size:22px;font-weight:bold;">7.00%</div>
+                    <div id="mktDeltaCtr" style="font-size:11px;color:#4ade80;font-weight:600;">&#8593; 0.00%</div>
+                  </div>
+                </div>
+
+                <!-- Card 3: % Conv -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">% Conversión</div>
+                    <div id="mktKpiConv" style="font-size:22px;font-weight:bold;">6.83%</div>
+                    <div id="mktDeltaConv" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8595; 0.00%</div>
+                  </div>
+                </div>
+
+                <!-- Card 4: Cost/Call -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Costo / Llamada</div>
+                    <div id="mktKpiCpcCall" style="font-size:22px;font-weight:bold;">$9.89</div>
+                    <div id="mktDeltaCpcCall" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8593; $0.00</div>
+                  </div>
+                </div>
+                
+                <!-- Card 5: Cost/Sale -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Costo / Venta</div>
+                    <div id="mktKpiCps" style="font-size:22px;font-weight:bold;">$144.79</div>
+                    <div id="mktDeltaCps" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8593; $0.00</div>
+                  </div>
+                </div>
+
+                <!-- Card 6: Calls -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Llamadas</div>
+                    <div id="mktKpiCalls" style="font-size:22px;font-weight:bold;">10,859</div>
+                    <div id="mktDeltaCalls" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8595; 0.0%</div>
+                  </div>
+                </div>
+
+                <!-- Card 7: Sales -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Ventas</div>
+                    <div id="mktKpiSales" style="font-size:22px;font-weight:bold;">742</div>
+                    <div id="mktDeltaSales" style="font-size:11px;color:#ff4d4d;font-weight:600;">&#8595; 0.0%</div>
+                  </div>
+                </div>
+
+                <!-- Card 8: Cost -->
+                <div style="background:#444;color:#fff;padding:12px 16px;border-radius:8px;display:flex;align-items:center;gap:12px;">
+                  <div style="background:rgba(255,255,255,0.1);padding:10px;border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+                  <div>
+                    <div style="font-size:11px;color:#aaa;text-transform:uppercase;font-weight:600;margin-bottom:2px;">Costo</div>
+                    <div id="mktKpiCost" style="font-size:22px;font-weight:bold;">$107,432</div>
+                    <div id="mktDeltaCost" style="font-size:11px;color:#4ade80;font-weight:600;">&#8595; 0.0%</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Main Charts Area -->
+              <div style="display:grid;grid-template-columns:3fr 1.5fr 1.5fr 1.5fr;gap:20px;">
+                <!-- Line Chart -->
+                <div class="card" style="grid-column:1;padding:20px;display:flex;flex-direction:column;height:100%;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+                      <h3 style="margin:0;font-size:14px;color:var(--text);">Rendimiento Histórico</h3>
+                      <div class="mkt-multi-dd" id="mktChartMetricDD">
+                        <button class="mkt-multi-btn" onclick="toggleMktMultiPanel('mktChartMetricDD', event)">
+                          Métricas (1 o 2) <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                        </button>
+                        <div class="mkt-multi-panel" style="right:0;left:auto;min-width:180px;padding:8px;">
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="ventas" checked onchange="updateMktChartMetrics(event)"> Ventas</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="llamadas" checked onchange="updateMktChartMetrics(event)"> Llamadas</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="costo" onchange="updateMktChartMetrics(event)"> Costo</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="cpc" onchange="updateMktChartMetrics(event)"> CPC</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="ctr" onchange="updateMktChartMetrics(event)"> CTR</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="conv" onchange="updateMktChartMetrics(event)"> % Conversión</label>
+                          <label style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="cpl" onchange="updateMktChartMetrics(event)"> Costo/Llamada</label>
+                          <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text);cursor:pointer;"><input type="checkbox" class="mkt-chart-metric-cb" value="cpv" onchange="updateMktChartMetrics(event)"> Costo/Venta</label>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="flex:1;width:100%;min-height:300px;position:relative;"><canvas id="mktLineChart"></canvas></div>
+                  </div>
+                
+                <!-- Donut 1 -->
+                <div class="card" style="grid-column:2;padding:20px;text-align:center;">
+                  <h3 style="margin:0 0 15px 0;font-size:14px;color:var(--text);">Participación (Llamadas)</h3>
+                  <canvas id="mktDonutCalls" height="180" style="width:100%;max-height:180px;"></canvas>
+                  <div id="mktTableCalls" style="margin-top:15px;font-size:11px;text-align:left;"></div>
+                </div>
+
+                <!-- Donut 2 -->
+                <div class="card" style="grid-column:3;padding:20px;text-align:center;">
+                  <h3 style="margin:0 0 15px 0;font-size:14px;color:var(--text);">Participación (Ventas)</h3>
+                  <canvas id="mktDonutSales" height="180" style="width:100%;max-height:180px;"></canvas>
+                  <div id="mktTableSales" style="margin-top:15px;font-size:11px;text-align:left;"></div>
+                </div>
+
+                <!-- Donut 3 -->
+                <div class="card" style="grid-column:4;padding:20px;text-align:center;">
+                  <h3 style="margin:0 0 15px 0;font-size:14px;color:var(--text);">Participación (Costo)</h3>
+                  <canvas id="mktDonutCost" height="180" style="width:100%;max-height:180px;"></canvas>
+                  <div id="mktTableCost" style="margin-top:15px;font-size:11px;text-align:left;"></div>
+                </div>
+              </div>
+                <!-- NUEVA SECCION: KPI LLAMADAS -->
+                <div style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:20px;">
+                  
+                  <!-- Tarjeta 1: Global Llamadas y Costos -->
+                  <div class="card" style="padding:20px;">
+                    <h3 style="margin:0 0 15px 0;font-size:14px;color:var(--text);display:flex;justify-content:space-between;">
+                      <span>Rendimiento Llamadas</span>
+                      <span id="mktTotalLlamadasBadge" style="background:var(--primary);color:#fff;padding:2px 8px;border-radius:12px;font-size:11px;">0 Totales</span>
+                    </h3>
+                    
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Cant. Llamadas Google (Clics)</span>
+                        <span id="mktKpiCallGoogleClics" style="font-size:15px;font-weight:bold;color:var(--text);">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Cant. Llamadas Answered (RC)</span>
+                        <span id="mktKpiCallAnswerTotal" style="font-size:15px;font-weight:bold;color:#4ade80;">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Cant. Llamadas Perdidas (RC)</span>
+                        <span id="mktKpiCallMissTotal" style="font-size:15px;font-weight:bold;color:#ff4d4d;">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">% Contestación</span>
+                        <span id="mktKpiCallAnswerRate" style="font-size:15px;font-weight:bold;color:#4ade80;">0.00%</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">% Perdidas</span>
+                        <span id="mktKpiCallMissRate" style="font-size:15px;font-weight:bold;color:#ff4d4d;">0.00%</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Costo de Llamada (Google)</span>
+                        <span id="mktKpiCallCostGoogle" style="font-size:15px;font-weight:bold;color:var(--text);">$0.00</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Costo Llamada Contestada</span>
+                        <span id="mktKpiCallCostAnswered" style="font-size:15px;font-weight:bold;color:#4ade80;">$0.00</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:12px;color:var(--text-muted);">Costo Llamada Perdida</span>
+                        <span id="mktKpiCallCostMissed" style="font-size:15px;font-weight:bold;color:#ff4d4d;">$0.00</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tarjeta 2: Métricas de Asesores -->
+                  <div class="card" style="padding:20px;">
+                    <h3 style="margin:0 0 15px 0;font-size:14px;color:var(--text);">Métricas de Asesores (Reps)</h3>
+                    
+                    <div style="display:flex;flex-direction:column;gap:12px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Cantidad REP PROM. (Global)</span>
+                        <span id="mktKpiRepAvg" style="font-size:15px;font-weight:bold;color:var(--text);">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">Cantidad LLAMADAS/REP</span>
+                        <span id="mktKpiCallsPerRep" style="font-size:15px;font-weight:bold;color:var(--text);">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-light);padding-bottom:8px;">
+                        <span style="font-size:12px;color:var(--text-muted);">REP PROM. (Lunes a Viernes)</span>
+                        <span id="mktKpiRepAvgWkday" style="font-size:15px;font-weight:bold;color:var(--text);">0</span>
+                      </div>
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span style="font-size:12px;color:var(--text-muted);">REP PROM. (Sábados)</span>
+                        <span id="mktKpiRepAvgSat" style="font-size:15px;font-weight:bold;color:var(--text);">0</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+            </div>
+        
+        </div>
+    
+
+
+
+        <!-- ALL LEADS -->
+        <div id="sectionAllLeads" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <h3 style="display:flex;align-items:center;gap:8px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+                Leads
+              </h3>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="text" class="form-control" id="allLeadsSearch" placeholder="Buscar..." style="font-size:13px;padding:8px 12px;width:200px;" oninput="loadAllLeads()">
+                <select class="form-control" id="allLeadsCuenta" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todas las cuentas</option>
+                  <option value="META HERI WL">META HERI WL</option>
+                  <option value="Nexotl (Meta)">Nexotl (Meta)</option>
+                  <option value="META ROYI">META ROYI</option>
+                </select>
+                <select class="form-control" id="allLeadsCampaign" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;max-width:180px;" onchange="loadAllLeads()">
+                  <option value="">Todas las campañas</option>
+                </select>
+                <select class="form-control" id="allLeadsAdvisor" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todos los asesores</option>
+                </select>
+                <select class="form-control" id="allLeadsContacto" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todos los contactos</option>
+                  <option value="sin_llamar">Sin llamar</option>
+                  <option value="contesta">Contesta</option>
+                  <option value="no_contesta">No contesta</option>
+                  <option value="buzon">Buzón</option>
+                  <option value="otro">Otro</option>
+                </select>
+                <select class="form-control" id="allLeadsEstado" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todos los estados</option>
+                  <option value="pendiente">Pendiente</option>
+                  <option value="volver_llamar">Volver a llamar</option>
+                  <option value="completado">Completado</option>
+                </select>
+                <select class="form-control" id="allLeadsIntento" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todos los intentos</option>
+                  <option value="sin_intento">Sin intento</option>
+                  <option value="1er intento">1er intento</option>
+                  <option value="2do intento">2do intento</option>
+                  <option value="3er intento">3er intento</option>
+                  <option value="4to intento">4to intento</option>
+                </select>
+                <select class="form-control" id="allLeadsResultado" style="font-size:13px;padding:8px 36px 8px 12px;width:auto;" onchange="loadAllLeads()">
+                  <option value="">Todos los resultados</option>
+                  <option value="sin_resultado">Sin resultado</option>
+                  <option value="venta">Venta</option>
+                  <option value="no_interesado">No interesado</option>
+                  <option value="no_califica">No califica</option>
+                  <option value="prospecto">Prospecto (histórico)</option>
+                </select>
+                <div style="position:relative;">
+                  <button class="btn btn-ghost btn-sm" id="leadsDateBtn" onclick="toggleLeadsDate(event)" style="display:flex;align-items:center;gap:5px;height:100%;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span id="leadsDateLabel">Cualquier fecha</span>
+                  </button>
+                  <div id="leadsDateDrop" style="display:none;position:absolute;top:calc(100% + 6px);right:0;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:200;padding:12px;min-width:270px;">
+                    <div style="display:flex;gap:8px;">
+                      <div style="flex:1;">
+                        <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">Desde</label>
+                        <input type="date" class="form-control" id="leadsFrom" style="font-size:12px;padding:6px 8px;" onclick="this.showPicker && this.showPicker()">
+                      </div>
+                      <div style="flex:1;">
+                        <label style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:4px;">Hasta</label>
+                        <input type="date" class="form-control" id="leadsTo" style="font-size:12px;padding:6px 8px;" onclick="this.showPicker && this.showPicker()">
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:8px;margin-top:10px;">
+                      <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="clearLeadsDate()">Limpiar</button>
+                      <button class="btn btn-primary btn-sm" style="flex:1;" onclick="applyLeadsDate()">Aplicar</button>
+                    </div>
+                  </div>
+                </div>
+                <!-- Descarga lo que muestran los filtros de arriba, no solo la
+                     pagina visible. Va al final de la barra, junto al filtro de
+                     fechas, porque depende de todo lo que hay a su izquierda. -->
+                <button class="btn btn-ghost btn-sm" id="btnDescargarLeads" onclick="descargarLeads()" title="Descarga en CSV los leads que cumplen los filtros aplicados, no solo esta página" style="display:flex;align-items:center;gap:5px;height:100%;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Descargar
+                </button>
+              </div>
+              </div>
+
+              <!-- BARRA DE SELECCIÓN -->
+              <div id="selectionBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--accent-glow, rgba(79,124,255,0.10));border-top:1px solid var(--border);">
+                <strong id="selectionCount" style="font-size:13px;"></strong>
+                <div style="flex:1;"></div>
+                <button class="btn btn-ghost btn-sm" onclick="openBulkEstado()" style="display:flex;align-items:center;gap:5px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  Cambiar estado
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="openBulkAssign()" style="display:flex;align-items:center;gap:5px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                  Asignar a asesor
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="bulkToQueue()" style="display:flex;align-items:center;gap:5px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                  Devolver a la cola
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="bulkEliminar()" title="Borrar definitivamente los leads seleccionados" style="color:var(--danger);border-color:var(--danger);display:flex;align-items:center;gap:5px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  Eliminar
+                </button>
+                <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Limpiar</button>
+              </div>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:34px;text-align:center;">
+                      <input type="checkbox" id="selectAllLeads" onclick="toggleSelectAll(this.checked)" title="Seleccionar todos los visibles" style="cursor:pointer;">
+                    </th>
+                    <th style="cursor:pointer;" onclick="toggleSort('full_name')">Nombre <span id="sort_full_name"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('phone')">Teléfono <span id="sort_phone"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('campaign')">Campaña <span id="sort_campaign"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('cuenta')">Cuenta <span id="sort_cuenta"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('advisor_name')">Asesor <span id="sort_advisor_name"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('attempt_status')">Contacto <span id="sort_attempt_status"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('numero_intento')">Intento <span id="sort_numero_intento"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('estado')">Estado <span id="sort_estado"></span></th>
+                    <th style="cursor:pointer;" onclick="toggleSort('resultado')">Resultado <span id="sort_resultado"></span></th>
+                    <th style="cursor:pointer;white-space:nowrap;" onclick="toggleSort('lead_date')">Fecha Lead <span id="sort_lead_date"></span></th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="allLeadsBody">
+                  <tr><td colspan="12" style="text-align:center;color:var(--text-muted);">Cargando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <!-- Todo el control de paginación vive aquí y lo pinta loadAllLeads.
+                 Antes había además botones estáticos, y salían duplicados. -->
+            <div class="card-footer" style="display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div id="allLeadsPagination" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted);"></div>
+              <select class="form-control" id="allLeadsLimit" style="font-size:13px;padding:7px 34px 7px 12px;width:auto;" onchange="onLimitChange()" title="Leads por página">
+                <option value="50">50 por página</option>
+                <option value="100">100 por página</option>
+                <option value="200">200 por página</option>
+                <option value="500">500 por página</option>
+              </select>
+            </div>
+          </div>
+
+        <!-- TEAM SALES -->
+        <div id="sectionTeamSales" style="display:none;">
+          <div class="card">
+            <div class="card-header" style="flex-wrap:wrap; gap:10px;">
+              <h3 style="display:flex;align-items:center;gap:8px;margin:0;">
+                <svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                Team Sales
+              </h3>
+              <button class="btn btn-ghost btn-sm" onclick="loadTeamSales()" title="Actualizar" style="display:flex;align-items:center;gap:5px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Actualizar
+              </button>
+              <!-- Filtros multiselect inyectados por JS -->
+              <div id="tsFilterBar" style="width:100%; display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; padding-top:10px; border-top:1px solid var(--border);"></div>
+            </div>
+            <div class="card-body">
+              <div id="teamSalesContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEAM MANAGEMENT -->
+        <div id="sectionTeam" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <h3 style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+                <span><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg> Usuarios</span>
+                <button class="btn btn-primary btn-sm" onclick="showAddAdvisor()"><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg> Añadir Asesor</button>
+              </h3>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="data-table" id="manageAdvisorsTable">
+                <thead>
+                  <tr>
+                    <th onclick="sortTeam('name')" style="cursor:pointer; user-select:none;" title="Ordenar por Nombre">Nombre ⇕</th>
+                    <th onclick="sortTeam('email')" style="cursor:pointer; user-select:none;" title="Ordenar por Email">Email ⇕</th>
+                    <th onclick="sortTeam('area')" style="cursor:pointer; user-select:none;" title="Ordenar por Área">Área ⇕</th>
+                    <th onclick="sortTeam('ubicacion')" style="cursor:pointer; user-select:none;" title="Ordenar por Ubicación">Ubicación ⇕</th>
+                    <th onclick="sortTeam('lead_rep')" style="cursor:pointer; user-select:none;" title="Ordenar por Rep">Rol / Rep ⇕</th>
+                    <th onclick="sortTeam('active')" style="cursor:pointer; user-select:none;" title="Ordenar por Estado">Estado ⇕</th>
+                    <th>Acciones</th>
+                  </tr>
+                  <tr style="background:var(--bg-card);">
+                    <th style="padding:4px 8px;"><input type="text" id="filterTeamName" oninput="filterTeam()" placeholder="Filtrar..." class="form-control" style="padding:4px;font-size:12px;height:28px;"></th>
+                    <th></th>
+                    <th style="padding:4px 8px;"><input type="text" id="filterTeamArea" oninput="filterTeam()" placeholder="Filtrar..." class="form-control" style="padding:4px;font-size:12px;height:28px;"></th>
+                    <th style="padding:4px 8px;"><input type="text" id="filterTeamUbicacion" oninput="filterTeam()" placeholder="Filtrar..." class="form-control" style="padding:4px;font-size:12px;height:28px;"></th>
+                    <th style="padding:4px 8px;"><input type="text" id="filterTeamRep" oninput="filterTeam()" placeholder="Filtrar..." class="form-control" style="padding:4px;font-size:12px;height:28px;"></th>
+                    <th></th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="manageAdvisorsBody">
+                  <tr><td colspan="7" style="text-align:center;">Cargando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ETL / CARGA DE DATOS -->
+        
+        <div id="sectionEtl" style="display:none;">
+          <div class="card">
+            <div class="card-header">
+              <h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg> Carga de Datos (ETL)</h3>
+            </div>
+            <div class="card-body" style="padding:24px;">
+              <div style="max-width: 600px; margin: 0 auto; text-align: center;">
+                <p style="color:var(--text-muted); margin-bottom: 20px;">
+                  Sube el archivo CSV exportado desde las plataformas. El sistema detectará las columnas automáticamente.
+                </p>
+                
+                <div class="form-group" style="text-align: left; margin: 0 auto 20px;">
+                  <label class="form-label">Plataforma Origen:</label>
+                  <select class="form-control" id="etlPlatform" style="padding: 8px 12px; font-size: 14px;">
+                    <option value="google_ads">Google Ads</option>
+                    <option value="fastgem">Fastgem</option>
+                    <option value="ringcentral">RingCentral</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="text-align: left; margin: 0 auto 20px;">
+                  <label class="form-label">Archivo CSV:</label>
+                  <div style="border: 2px dashed var(--border); border-radius: 8px; padding: 40px 20px; text-align: center; cursor: pointer; transition: all 0.2s;" id="etlDropzone" onclick="document.getElementById('etlFile').click()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" style="margin-bottom:10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <div style="color:var(--text-muted);font-size:14px;" id="etlFilename">Haz clic aquí o arrastra un archivo CSV</div>
+                    <input type="file" id="etlFile" accept=".csv" style="display:none;" onchange="handleEtlFileChange(event)">
+                  </div>
+                </div>
+
+                <button class="btn btn-primary" onclick="uploadEtlData()" style="width:100%; padding: 12px; font-size: 15px; display:flex; justify-content:center; align-items:center; gap:8px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Procesar Subida
+                </button>
+                <div id="etlProgress" style="display:none; margin-top:20px; color:var(--accent); font-weight:bold;">Procesando...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="sectionDocs" style="display:none;">
+          <div class="card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <h3><svg class="nav-icon-svg" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg> Documentación HUB</h3>
+              <div style="position:relative;display:flex;align-items:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:10px;color:var(--text-muted);pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" id="docsSearch" placeholder="Buscar en el documento..." oninput="searchInDocs(this.value)"
+                  style="padding:7px 12px 7px 32px;font-size:13px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:var(--text);width:240px;outline:none;">
+                <button onclick="clearDocsSearch()" title="Limpiar búsqueda"
+                  style="position:absolute;right:8px;background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;line-height:1;padding:0;display:none;" id="docsClearBtn">✕</button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 24px; margin-top: 16px; align-items: flex-start;">
+              <!-- Sidebar de archivos -->
+              <div style="flex: 0 0 250px; border-right: 1px solid var(--border); padding-right: 16px; max-height: 70vh; overflow-y: auto;">
+                <ul id="docsList" style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px;">
+                  <li>Cargando archivos...</li>
+                </ul>
+              </div>
+              
+              <!-- Contenido Markdown -->
+              <div style="flex: 1; padding-left: 16px; overflow-x: auto; max-width: calc(100% - 280px);">
+                <div id="docsContent" class="markdown-body" style="min-height: 400px; padding: 0 16px; background: var(--bg-secondary); border-radius: var(--radius); line-height: 1.6;">
+                  <h3 style="color: var(--text-muted); text-align: center; margin-top: 50px;">Selecciona un archivo de la izquierda para ver su contenido</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        
+
+<!-- MÓDULO MARKETING -->
+<div id="sectionSolicitudes" class="section" style="display:none;">
+  <div class="header">
+    <div>
+      <h2 class="header-title">Solicitudes Marketing</h2>
+      <p class="header-subtitle">Gestión del equipo y formulario de solicitudes a marketing</p>
+    </div>
+  </div>
+
+  <div class="tabs" style="margin-bottom:20px;">
+      </div>
+
+  <div id="mktTabForm" style="display:block;">
+    <div class="card" style="max-width: 600px; margin: 0 auto; padding: 24px;">
+      <div class="mkt-form-wrapper">
+
+  <div class="mkt-card">
+    <h2 class="mkt-title">Solicitud Marketing</h2>
+    <p class="mkt-subtitle">Completa el formulario y nuestro equipo recibirá tu solicitud automáticamente.</p>
+
+    <form id="mktForm" novalidate>
+      <div class="mkt-grid">
+
+        <!-- Categoría -->
+        <div class="mkt-field">
+          <label class="mkt-label" for="mkt-categoria">Categoría de solicitud <span>*</span></label>
+          <select class="mkt-select" id="mkt-categoria" name="categoria" required>
+            <option value="">Selecciona una categoría</option>
+            <option value="Campaña Google Ads">📣 Campaña Google Ads</option>
+            <option value="Campaña Meta">📣 Campaña Meta</option>
+            <option value="Contenido Web">✍️ Contenido Web</option>
+            <option value="Datos">📊 Datos</option>
+            <option value="Diseño Gráfico">✏️ Diseño Gráfico</option>
+            <option value="Diseño Web">💻 Diseño Web</option>
+            <option value="Fotografía">📸 Fotografía</option>
+            <option value="Impresión">🖨️ Impresión</option>
+            <option value="Redes Sociales">📱 Redes Sociales</option>
+            <option value="Otro">🔹 Otro</option>
+          </select>
+          <span class="mkt-error-msg" id="err-categoria">Por favor selecciona una categoría.</span>
+        </div>
+
+        <!-- Prioridad -->
+        <div class="mkt-field">
+          <label class="mkt-label" for="mkt-prioridad">Prioridad <span>*</span></label>
+          <select class="mkt-select" id="mkt-prioridad" name="prioridad" required>
+            <option value="">Selecciona la prioridad</option>
+            <option value="Baja">🟢 Baja</option>
+            <option value="Media">🟡 Media</option>
+            <option value="Alta">🔴 Alta</option>
+          </select>
+          <span class="mkt-error-msg" id="err-prioridad">Por favor selecciona la prioridad.</span>
+        </div>
+
+        <!-- Descripción -->
+        <div class="mkt-field full">
+          <label class="mkt-label" for="mkt-descripcion">Describa su solicitud <span>*</span></label>
+          <textarea class="mkt-textarea" id="mkt-descripcion" name="descripcion"
+            placeholder="Describe con detalle lo que necesitas. Cuantos más detalles incluyas, mejor será el resultado." required></textarea>
+          <span class="mkt-error-msg" id="err-descripcion">Por favor describe tu solicitud.</span>
+        </div>
+
+        <div class="mkt-divider"></div>
+
+        <!-- Fecha estimada -->
+        <div class="mkt-field full">
+          <label class="mkt-label" for="mkt-fecha">Fecha estimada de entrega <span>*</span></label>
+          <div class="mkt-datetime">
+            <input class="mkt-input" type="date" id="mkt-fecha" name="fecha"
+              min="" required />
+            <input class="mkt-input" type="time" id="mkt-hora" name="hora"
+              value="09:00" required />
+          </div>
+          <span class="mkt-error-msg" id="err-fecha">Por favor selecciona una fecha de entrega.</span>
+        </div>
+
+        <!-- Archivo -->
+        <div class="mkt-field full">
+          <label class="mkt-label">Carga de archivos <span style="color:#9ca3af; font-weight:400; text-transform:none; font-size:11px;">(opcional — máx. 10 MB total)</span></label>
+
+          <div class="mkt-file-area" id="mktFileArea">
+            <input type="file" id="mkt-archivo" name="archivo" accept="*/*" multiple />
+            <div class="mkt-file-icon">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#E87B2E" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 12V4m0 0L8 8m4-4l4 4"/>
+              </svg>
+            </div>
+            <div class="mkt-file-text"><strong>Haz clic</strong> o arrastra archivos aquí</div>
+            <div class="mkt-file-limit">Puedes subir múltiples archivos</div>
+          </div>
+
+          <div class="mkt-file-list" id="mktFileList" style="display:none; flex-direction:column; gap:8px; margin-top:8px;">
+            <!-- Dynamic file list will be injected here -->
+          </div>
+          <span class="mkt-error-msg" id="err-archivo"></span>
+        </div>
+
+        <!-- Toast -->
+        <div class="mkt-toast" id="mktToast" role="alert">
+          <div>
+            <div class="mkt-toast-title" id="mktToastTitle"></div>
+            <div class="mkt-toast-body" id="mktToastBody"></div>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="mkt-btn" id="mktSubmit">
+          <span id="mktBtnText">Enviar solicitud</span>
+          <div class="mkt-spinner" id="mktSpinner"></div>
+          <svg id="mktBtnIcon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+          </svg>
+        </button>
+
+      </div><!-- /.mkt-grid -->
+    </form>
+  </div>
+
+</div>
+    </div>
+  </div>
+
+  <div id="mktTabTeam" style="display:none;">
+    
+
+  </div>
+</div>
+
+  <!-- MARKETING TEAM MODAL -->
+  <div id="marketingModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/></svg><span id="marketingModalTitle">Añadir Persona</span>
+        </h3>
+        <button class="modal-close" onclick="closeModal('marketingModal')">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mkId">
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <input type="text" class="form-control" id="mkNombre" maxlength="100" placeholder="Juan García">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" id="mkEmail" maxlength="100" placeholder="juan@allitechgroup.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Área</label>
+          <select class="form-control" id="mkArea"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('marketingModal')">Cancelar</button>
+        <button class="btn btn-primary" id="mkSaveBtn" onclick="saveMarketing()">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD ADVISOR MODAL -->
+  <div id="addAdvisorModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-height:90vh; overflow-y:auto;">
+      <div class="modal-header">
+        <h3>
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>Agregar Usuario
+        </h3>
+        <button class="modal-close" onclick="closeModal('addAdvisorModal')">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <input type="text" class="form-control" id="newAdvisorName" placeholder="Juan García">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" id="newAdvisorEmail" placeholder="juan@empresa.com">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" style="margin-bottom:12px;">Módulos y Permisos</label>
+          <div style="margin-bottom: 12px; padding: 12px; background: var(--bg-card-alt); border-radius: 8px;">
+            <label style="display:flex; align-items:center; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="addAdvisorCrmAccess" checked style="margin-right:8px;" onchange="document.getElementById('addAdvisorCrmFields').style.display = this.checked ? 'block' : 'none'"> Acceso CRM (Gestión de Leads)
+            </label>
+            <div id="addAdvisorCrmFields" style="margin-top:12px; margin-left:24px;">
+              <div class="form-group">
+                <label class="form-label">Rol CRM</label>
+                <select id="advRole" class="form-control" onchange="toggleLeadRepField()">
+                  <option value="asesor">Asesor</option>
+                  <option value="team_leader">Team Leader</option>
+                  <option value="administrador">Administrador</option>
+                </select>
+              </div>
+              <div class="form-group" id="leadRepGroup">
+                <label class="form-label" id="leadRepLabel">Grupo</label>
+                <select id="newAdvisorLeadRep" class="form-control" style="padding:8px 36px 8px 12px;" onchange="onLeadRepChange()">
+                  <option value="">Cargando grupos...</option>
+                </select>
+                <div id="newGroupWrap" style="display:none;margin-top:8px;">
+                  <input type="text" class="form-control" id="newGroupName" placeholder="Nombre del nuevo grupo (ej. MARIA PEREZ (GRUPO 7))">
+                  <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">Este grupo quedará disponible para asignar asesores.</span>
+                </div>
+                <span id="leadRepHint" style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;"></span>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding: 12px; background: var(--bg-card-alt); border-radius: 8px;">
+            <label style="display:flex; align-items:center; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="addAdvisorMarketingAccess" style="margin-right:8px;" onchange="document.getElementById('addAdvisorMarketingFields').style.display = this.checked ? 'block' : 'none'"> Acceso Solicitudes Marketing
+            </label>
+            <div id="addAdvisorMarketingFields" style="margin-top:12px; margin-left:24px; display:none;">
+              <div class="form-group">
+                <label class="form-label">Rol Marketing</label>
+                <select id="advMarketingRole" class="form-control">
+                  <option value="especialista">Especialista</option>
+                  <option value="administrador">Administrador</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <details style="margin-top: 15px; border: 1px solid var(--border); padding: 10px; border-radius: 6px; background: var(--bg-card-alt);">
+          <summary style="font-weight: 600; cursor: pointer; user-select: none;">Avanzado</summary>
+          <div style="margin-top: 10px;">
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label class="form-label" style="margin-bottom: 10px;">Permisos de Acceso (Casillas)</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoAnalisis"> Dashboard de Análisis
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoTodos"> Todos los Leads
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoUsuarios"> Administrar Usuarios
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoVistaAsesor"> Su cola (Vista Asesor)
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoEnviarForm"> Enviar Formulario Web
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoEditarForm"> Editar Formulario Web
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="addPermisoCargaLeads"> Carga de Datos (ETL)
+                </label>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" style="margin-bottom: 10px;">Integraciones de Terceros</label>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; width: 140px;">
+                    <input type="checkbox" id="addHasFastgem"> Usa Fastgem
+                  </label>
+                  <input type="text" id="addFastgemUser" class="form-control" placeholder="Usuario en Fastgem" style="flex: 1;">
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; width: 140px;">
+                    <input type="checkbox" id="addHasRingcentral"> Usa RingCentral
+                  </label>
+                  <input type="text" id="addRingcentralUser" class="form-control" placeholder="Extensión o Usuario en RingCentral" style="flex: 1;">
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('addAdvisorModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="createAdvisor()">Crear Cuenta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REASSIGN MODAL -->
+  <div id="reassignModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Reasignar Lead</h3>
+        <button class="modal-close" onclick="closeModal('reassignModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary);margin-bottom:16px;">Selecciona el asesor al que deseas reasignar este lead.</p>
+        <div class="form-group">
+          <label class="form-label">Asesor</label>
+          <select class="form-control" id="reassignAdvisor"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('reassignModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmReassign()">Reasignar</button>
+      </div>
+    </div>
+  </div>
+
+  
+
+  
+
+  <!-- CARGA MANUAL DE LEADS -->
+  <div id="importSheetModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:640px;">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+          Cargar leads manualmente
+        </h3>
+        <button class="modal-close" onclick="closeModal('importSheetModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
+          Para cuando la alimentación desde Google Sheets falla. Elige de dónde vienen los leads
+          — <strong>la primera fila debe traer los encabezados</strong>. Los teléfonos ya
+          registrados se omiten.
+        </p>
+
+        <!-- Tres formas de traer lo mismo. Se ve una a la vez: tenerlas las tres
+             abiertas invitaba a rellenar dos y no saber cuál manda. -->
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <button type="button" class="estado-chip active" id="tabImportPegar"
+                  onclick="cambiarOrigenImport('pegar')">Pegar los datos</button>
+          <button type="button" class="estado-chip" id="tabImportArchivo"
+                  onclick="cambiarOrigenImport('archivo')">Subir archivo</button>
+          <button type="button" class="estado-chip" id="tabImportUrl"
+                  onclick="cambiarOrigenImport('url')">URL de Google Sheets</button>
+        </div>
+
+        <div id="panelImportPegar">
+          <div class="form-group">
+            <textarea class="form-control" id="importTexto" rows="8" oninput="onImportTextoChange()"
+              placeholder="Nombre&#9;Teléfono&#9;Email&#9;Zipcode&#9;Campaña&#10;Ana Pérez&#9;+1 305 890 1234&#9;ana@correo.com&#9;33101&#9;MHM_A"
+              style="font-family:ui-monospace,monospace;font-size:12px;resize:vertical;"></textarea>
+            <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">
+              Copia las filas desde cualquier hoja de cálculo. Reconoce las columnas por su nombre,
+              en español o inglés, sin importar el orden. Solo el teléfono es obligatorio.
+            </span>
+          </div>
+        </div>
+
+        <div id="panelImportArchivo" style="display:none;">
+          <div class="form-group">
+            <input type="file" class="form-control" id="importArchivo" accept=".csv,.tsv,.txt,.xlsx,.xls"
+                   onchange="onImportArchivo(this)" style="padding:8px 12px;">
+            <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">
+              CSV o Excel (.xlsx). Se lee la primera hoja; sus filas quedan cargadas y las revisas
+              antes de escribir nada.
+            </span>
+            <div id="importArchivoResumen" style="display:none;font-size:12px;color:var(--text-secondary);margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div id="panelImportUrl" style="display:none;">
+          <div class="form-group">
+            <input type="url" class="form-control" id="importSheetUrl"
+                   placeholder="https://docs.google.com/spreadsheets/d/..." oninput="onImportTextoChange()">
+            <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">
+              La hoja debe estar publicada o compartida con la cuenta de servicio; si no, no se puede leer.
+            </span>
+          </div>
+        </div>
+
+        <!-- Va dentro del panel activo: el destino se decide junto al origen,
+             no en un campo suelto al final. -->
+        <div class="form-group" id="importAsignarWrap">
+          <label class="form-label">Asignar a</label>
+          <select class="form-control" id="importAdvisor" style="padding:8px 36px 8px 12px;"></select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">
+            Sin asesor entran a la cola con la prioridad más alta, por delante de los reintentos.
+          </span>
+        </div>
+
+        <div id="importResultado" style="display:none;font-size:12.5px;border-radius:6px;padding:12px;margin-top:4px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('importSheetModal')">Cerrar</button>
+        <button class="btn btn-ghost" onclick="cargarLeads(true)" id="btnImportSim">Revisar</button>
+        <button class="btn btn-primary" onclick="cargarLeads(false)" id="btnImportReal" disabled>Cargar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- BULK: CAMBIAR ESTADO -->
+  <div id="bulkEstadoModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Cambiar estado
+        </h3>
+        <button class="modal-close" onclick="closeModal('bulkEstadoModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" id="bulkEstadoInfo"></p>
+        <div class="form-group">
+          <label class="form-label">Nuevo estado</label>
+          <select class="form-control" id="bulkEstadoValor" style="padding:8px 36px 8px 12px;">
+            <option value="pendiente">Pendiente</option>
+            <option value="volver_llamar">Volver a llamar</option>
+            <option value="completado">Completado</option>
+          </select>
+          <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:6px;">
+            No cambia el asesor asignado. Completado saca el lead de la cola.
+          </span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('bulkEstadoModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="applyBulkEstado()" id="btnBulkEstado">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK: ASIGNAR A ASESOR -->
+  <div id="bulkAssignModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          Asignar a asesor
+        </h3>
+        <button class="modal-close" onclick="closeModal('bulkAssignModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" id="bulkAssignInfo"></p>
+        <div class="form-group">
+          <label class="form-label">Asesor</label>
+          <select class="form-control" id="bulkAssignAdvisor" style="padding:8px 36px 8px 12px;"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Cómo asignarlos</label>
+          <select class="form-control" id="bulkAssignEstado" style="padding:8px 36px 8px 12px;" onchange="onBulkAssignEstadoChange()">
+            <option value="volver_llamar">Agendados (no bloquean la cola)</option>
+            <option value="pendiente">Pendientes (bloquean la cola)</option>
+          </select>
+        </div>
+        <div class="form-group" id="bulkRecallWrap">
+          <label class="form-label">Fecha y hora agendada</label>
+          <input type="datetime-local" class="form-control" id="bulkAssignRecall" onclick="this.showPicker && this.showPicker()">
+        </div>
+        <div id="bulkAssignWarn" style="display:none;font-size:12px;color:var(--danger);background:rgba(239,68,68,0.08);border:1px solid var(--danger);border-radius:6px;padding:8px 10px;">
+          Como pendientes, el asesor no podrá tomar leads nuevos hasta cerrarlos todos uno por uno.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('bulkAssignModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="applyBulkAssign()" id="btnBulkAssign">Asignar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT LEAD MODAL -->
+  <div id="editLeadModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-width:720px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Editar Lead
+        </h3>
+        <button class="modal-close" onclick="closeModal('editLeadModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editLeadId">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label class="form-label">Nombre completo</label>
+            <input type="text" class="form-control" id="editLeadName">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Teléfono</label>
+            <input type="tel" class="form-control" id="editLeadPhone">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" id="editLeadEmail">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Ciudad / Zipcode</label>
+            <input type="text" class="form-control" id="editLeadCity">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Campaña</label>
+            <input type="text" class="form-control" id="editLeadCampaign">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cuenta</label>
+            <input type="text" class="form-control" id="editLeadCuenta">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-control" id="editLeadEstado" style="padding:8px 36px 8px 12px;" onchange="onEditEstadoChange()">
+              <option value="pendiente">Pendiente</option>
+              <option value="volver_llamar">Volver a llamar</option>
+              <option value="completado">Completado</option>
+            </select>
+          </div>
+          <div class="form-group" id="editRecallWrap" style="display:none;">
+            <label class="form-label">Fecha y hora para volver a llamar</label>
+            <input type="datetime-local" class="form-control" id="editLeadRecall" onclick="this.showPicker && this.showPicker()">
+          </div>
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label class="form-label">Asesor asignado</label>
+            <select class="form-control" id="editLeadAdvisor" style="padding:8px 36px 8px 12px;">
+              <option value="">Sin asignar (vuelve a la cola)</option>
+            </select>
+            <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">
+              Para que el asesor lo vea en "Mis Leads", el estado debe ser Pendiente o Volver a llamar.
+            </span>
+          </div>
+        </div>
+      </div>
+      <!-- Ficha completa e historial: no se editan, se consultan. Sirven para
+           saber por qué manos pasó el lead antes de tocarlo. -->
+      <div style="padding:0 24px 20px;">
+        <div id="editLeadFicha"></div>
+        <div id="editLeadHistorial"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('editLeadModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveLeadDatos()" id="btnSaveLead">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT USER MODAL -->
+  <div id="editAdvisorModal" class="modal-overlay" style="display:none;">
+    <div class="modal" style="max-height:90vh; overflow-y:auto;">
+      <div class="modal-header">
+        <h3><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:8px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar Usuario</h3>
+        <button class="modal-close" onclick="closeModal('editAdvisorModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editAdvisorId">
+        <div class="form-group">
+          <label class="form-label">Nombre completo</label>
+          <input type="text" class="form-control" id="editAdvisorName" placeholder="Nombre del usuario">
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="margin-bottom:12px;">Módulos y Permisos</label>
+          <div style="margin-bottom: 12px; padding: 12px; background: var(--bg-card-alt); border-radius: 8px;">
+            <label style="display:flex; align-items:center; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="editAdvisorCrmAccess" checked style="margin-right:8px;" onchange="document.getElementById('editAdvisorCrmFields').style.display = this.checked ? 'block' : 'none'"> Acceso CRM (Gestión de Leads)
+            </label>
+            <div id="editAdvisorCrmFields" style="margin-top:12px; margin-left:24px;">
+              <div class="form-group">
+                <label class="form-label">Rol CRM</label>
+                <select id="editAdvisorRole" class="form-control">
+                  <option value="asesor">Asesor</option>
+                  <option value="team_leader">Team Leader</option>
+                  <option value="administrador">Administrador</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Grupo (Lead Rep)</label>
+                <select id="editAdvisorLeadRep" class="form-control" style="padding:8px 36px 8px 12px;">
+                  <option value="">Sin asignar</option>
+                </select>
+                <span style="font-size:11px;color:var(--text-muted);display:block;margin-top:4px;">Para un asesor es el grupo al que pertenece; para un Team Leader, el grupo que lidera.</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding: 12px; background: var(--bg-card-alt); border-radius: 8px;">
+            <label style="display:flex; align-items:center; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="editAdvisorMarketingAccess" style="margin-right:8px;" onchange="document.getElementById('editAdvisorMarketingFields').style.display = this.checked ? 'block' : 'none'"> Acceso Solicitudes Marketing
+            </label>
+            <div id="editAdvisorMarketingFields" style="margin-top:12px; margin-left:24px; display:none;">
+              <div class="form-group">
+                <label class="form-label">Rol Marketing</label>
+                <select id="editAdvisorMarketingRole" class="form-control">
+                  <option value="especialista">Especialista</option>
+                  <option value="administrador">Administrador</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <details style="margin-top: 15px; border: 1px solid var(--border); padding: 10px; border-radius: 6px; background: var(--bg-card-alt);">
+          <summary style="font-weight: 600; cursor: pointer; user-select: none;">Avanzado</summary>
+          <div style="margin-top: 10px;">
+            <div class="form-group" style="margin-bottom: 15px;">
+              <label class="form-label" style="margin-bottom: 10px;">Permisos de Acceso (Casillas)</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoAnalisis"> Dashboard de Análisis
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoTodos"> Todos los Leads
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoUsuarios"> Administrar Usuarios
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoVistaAsesor"> Su cola (Vista Asesor)
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoEnviarForm"> Enviar Formulario Web
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoEditarForm"> Editar Formulario Web
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 13px;">
+                  <input type="checkbox" id="editPermisoCargaLeads"> Carga de Datos (ETL)
+                </label>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label" style="margin-bottom: 10px;">Integraciones de Terceros</label>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; width: 140px;">
+                    <input type="checkbox" id="editHasFastgem"> Usa Fastgem
+                  </label>
+                  <input type="text" id="editFastgemUser" class="form-control" placeholder="Usuario en Fastgem" style="flex: 1;">
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; width: 140px;">
+                    <input type="checkbox" id="editHasRingcentral"> Usa RingCentral
+                  </label>
+                  <input type="text" id="editRingcentralUser" class="form-control" placeholder="Extensión o Usuario en RingCentral" style="flex: 1;">
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('editAdvisorModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveEditAdvisor()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="/js/utils.js?v=1.18.23"></script>
+  <script src="/js/admin.js?v=1.18.23"></script>
+  <script src="/js/reportar.js?v=1.18.23"></script>
+  <script src="/js/marketing-form.js?v=1.18.23"></script>
+
+    <!-- MODAL DE CONFIGURACIÓN ETL -->
+    <div id="modalConfigMkt" class="modal-overlay" style="display:none;z-index:9999;">
+      <div class="modal" style="max-width:900px; width:90%; height:85vh; display:flex; flex-direction:column;">
+        <div class="modal-header">
+          <h3 style="display:flex;align-items:center;gap:8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Configuración del Dashboard de Marketing
+          </h3>
+          <button class="modal-close" onclick="closeModal('modalConfigMkt')">✕</button>
+        </div>
+        <div class="modal-body" style="flex:1; display:flex; padding:0; overflow:hidden;">
+          
+          <!-- SIDEBAR TABS -->
+          <div style="width:220px; background:var(--bg-secondary); border-right:1px solid var(--border); padding:15px; display:flex; flex-direction:column; gap:8px;">
+            <button class="btn btn-ghost" style="justify-content:flex-start; text-align:left;" onclick="switchConfigTab('tabUsuarios')">Usuarios (Identificadores)</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start; text-align:left;" onclick="switchConfigTab('tabCuentas')">Cuentas / Campañas</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start; text-align:left;" onclick="switchConfigTab('tabProveedores')">Proveedores y Paquetes</button>
+            <button class="btn btn-ghost" style="justify-content:flex-start; text-align:left;" onclick="switchConfigTab('tabMetas')">Metas y Puntos (Integral)</button>
+          </div>
+
+          <!-- CONTENT AREA -->
+          <div style="flex:1; padding:20px; overflow-y:auto; background:var(--bg-card);">
+            
+            <!-- TAB: USUARIOS -->
+            <div id="tabUsuarios" class="config-tab" style="display:none;">
+              <h4>Usuarios (Conexión de Asesores)</h4>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">Mapeo de los asesores con sus alias en Fastgem y RingCentral.</p>
+              <div class="table-container">
+                <table class="table" style="width:100%;font-size:12px;">
+                  <thead><tr><th>Nombre</th><th>Correo</th><th>Usuario Fastgem</th><th>Usuario RingCentral</th><th>Ubicación</th><th>Lead Rep</th><th>Estado</th></tr></thead>
+                  <tbody id="tbodyConfigUsuarios"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TAB: CUENTAS -->
+            <div id="tabCuentas" class="config-tab" style="display:none;">
+              <h4>Cuentas y Campañas (Diccionario)</h4>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">Equivalencias de campañas técnicas a nombres comerciales limpios.</p>
+              <div id="mktMappingConfig" style="margin-bottom:20px; background:var(--bg-panel); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;">
+                  <div id="mktMappingBody" style="padding:16px;">
+                      <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+                          Mapea los nombres de las campañas de diferentes fuentes para unificarlos en los gráficos. Si una campaña no cruza con esta tabla durante la carga, se clasificará como <strong>"Otro"</strong>.
+                      </p>
+                      
+                      <div style="overflow-x:auto;">
+                          <table class="leads-table">
+                              <thead>
+                                  <tr>
+                                      <th>CUENTA</th><th>CAMPAÑA</th>
+                                      <th>Mkt Cali</th>
+                                      <th>Variaciones en Fastgem</th>
+                                      <th>Variaciones en RingCentral</th>
+                                      <th>Variaciones en Google Ads</th>
+                                      <th>Acciones</th>
+                                  </tr>
+                              </thead>
+                              <tbody id="etlMappingTableBody">
+                                  <!-- Sample Row -->
+                                  <tr>
+                                      <td><input type="text" class="form-control form-control-sm" value="HERI MOBILE" style="font-weight:bold;"></td>
+                                      <td><select class="form-control form-control-sm mkt-cali-select"><option value="false">NO</option><option value="true" selected>SI</option></select></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="HERI MOBILE 4, HERI MOB VIEJO" placeholder="Separado por comas"></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="HERI MOB WL 4"></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="HMM_Meta_Lead"></td>
+                                      <td><button class="btn btn-sm btn-danger">X</button></td>
+                                  </tr>
+                                  <tr>
+                                      <td><input type="text" class="form-control form-control-sm" value="ROYI FIBRA"></td>
+                                      <td><select class="form-control form-control-sm mkt-cali-select"><option value="false" selected>NO</option><option value="true">SI</option></select></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="ROYI FIBRA 1"></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="ROYI COLA 2"></td>
+                                      <td><input type="text" class="form-control form-control-sm" value="ROYI_Search"></td>
+                                      <td><button class="btn btn-sm btn-danger">X</button></td>
+                                  </tr>
+                              </tbody>
+                          </table>
+                      </div>
+                      <div style="margin-top:12px; display:flex; justify-content:space-between;">
+                          <button class="btn btn-sm btn-outline" onclick="addMappingRow()">+ Agregar Cruce</button>
+                          <button class="btn btn-sm btn-primary" onclick="saveMktMapping()">Guardar Diccionario</button>
+                      </div>
+                  </div>
+              </div>
+
+               <!-- Here we will move the current dict UI -->
+            </div>
+
+            <!-- TAB: PROVEEDORES -->
+            <div id="tabProveedores" class="config-tab" style="display:none;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
+                <h4>Proveedores y Paquetes</h4>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-outline btn-sm" onclick="addProveedorRow()">+ Añadir Fila</button>
+                    <button class="btn btn-primary btn-sm" onclick="guardarProveedores()">Guardar Cambios</button>
+                </div>
+              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">Cruza Provider y Package de Fastgem. El nombre del paquete debe ser único. Asegúrate de guardar los cambios después de editar.</p>
+              <div class="table-container">
+                <table class="table" style="width:100%;font-size:12px;">
+                  <thead><tr><th>Proveedor (Fastgem)</th><th>Paquete (Fastgem)</th><th>Categoría</th><th>Cant. Prod.</th><th>Pts Base</th><th>Pts Integral</th><th>Acción</th></tr></thead>
+                  <tbody id="tbodyProveedores"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TAB: METAS -->
+            <div id="tabMetas" class="config-tab" style="display:none;">
+              <h4>Configuración Global: Valor del Punto y Metas (Mensual)</h4>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:15px;">
+                <div style="background:var(--bg-secondary); padding:15px; border-radius:6px; border:1px solid var(--border);">
+                  <label class="form-label">Valor de 1 Punto ($)</label>
+                  <input type="number" id="cfgValorPunto" class="form-control" value="7300">
+                  <hr style="margin:15px 0; border:none; border-top:1px solid var(--border);">
+                  <h5>Bonos por Puntos Acumulados</h5>
+                  <div style="display:flex; gap:10px; margin-top:10px;">
+                    <div style="flex:1;"><label class="form-label">Meta Bono 1 (Puntos)</label><input type="number" id="cfgMetaBono1" class="form-control" value="200"></div>
+                    <div style="flex:1;"><label class="form-label">Premio Bono 1 ($)</label><input type="number" id="cfgValorBono1" class="form-control" value="200000"></div>
+                  </div>
+                  <div style="display:flex; gap:10px; margin-top:10px;">
+                    <div style="flex:1;"><label class="form-label">Meta Bono 2 (Puntos)</label><input type="number" id="cfgMetaBono2" class="form-control" value="300"></div>
+                    <div style="flex:1;"><label class="form-label">Premio Bono 2 ($)</label><input type="number" id="cfgValorBono2" class="form-control" value="300000"></div>
+                  </div>
+                </div>
+
+                <div style="background:var(--bg-secondary); padding:15px; border-radius:6px; border:1px solid var(--border);">
+                  <label class="form-label" style="font-weight:bold; color:var(--primary);">Meta W.I.V.O (Asesor Integral)</label>
+                  <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Combinación mensual necesaria para activar los "Puntos Asesor Integral".</p>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div><label class="form-label">Wireless</label><input type="number" id="cfgMetaWireless" class="form-control"></div>
+                    <div><label class="form-label">Internet</label><input type="number" id="cfgMetaInternet" class="form-control"></div>
+                    <div><label class="form-label">Video</label><input type="number" id="cfgMetaVideo" class="form-control"></div>
+                    <div><label class="form-label">Otro</label><input type="number" id="cfgMetaOtro" class="form-control"></div>
+                  </div>
+                </div>
+              </div>
+              <div style="margin-top:20px; text-align:right;">
+                <button class="btn btn-primary" onclick="guardarConfigGlobal()">Guardar Configuración Global</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- END MODAL CONFIG -->
+
+</body>
+</html>

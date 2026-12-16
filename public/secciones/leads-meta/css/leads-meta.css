@@ -1,0 +1,358 @@
+/* =========================================================
+   Leads Meta — estilos propios (sobre css/dashboard-hub.css y secciones/fastgem/css/fastgem.css)
+   ========================================================= */
+
+/* Escala de calor naranja corporativa Looker */
+:root {
+  --heat-1: #fde6d6; --heat-2: #fac5a1; --heat-3: #f59f6c; --heat-4: #eb7a3f; --heat-5: #d65e24; --heat-6: #b0461a; --heat-7: #843411;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --heat-1: #5a2a16; --heat-2: #7c3519; --heat-3: #a3441f; --heat-4: #c95524; --heat-5: #e0682f; --heat-6: #f0884f; --heat-7: #f7ab7c;
+  }
+}
+:root[data-theme="dark"] {
+  --heat-1: #5a2a16; --heat-2: #7c3519; --heat-3: #a3441f; --heat-4: #c95524; --heat-5: #e0682f; --heat-6: #f0884f; --heat-7: #f7ab7c;
+}
+
+#tabContent {
+  margin-top: 20px;
+}
+
+.lm-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+@media (max-width: 1200px) {
+  .lm-grid-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .lm-grid-5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lm-grid-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+  align-items: stretch;
+}
+@media (max-width: 960px) {
+  .lm-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* KPI Card con indicador de tendencia Looker */
+.lm-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.lm-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+}
+.lm-kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.lm-kpi-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lm-kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.lm-kpi-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+.lm-kpi-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.lm-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.lm-delta.up {
+  color: var(--good);
+  background: rgba(12, 163, 12, 0.1);
+}
+.lm-delta.down {
+  color: var(--bad);
+  background: rgba(208, 59, 59, 0.1);
+}
+.lm-delta.flat {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+/* Tarjetas estándar */
+.lm-card {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+.lm-card-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.lm-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lm-card-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Donut row con tabla Looker a la derecha */
+.donut-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 4fr) minmax(0, 6fr);
+  gap: 16px;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .donut-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dl-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.dl-tbl th {
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--hair);
+}
+.dl-tbl td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--hair-2);
+  color: var(--ink);
+}
+.dl-tbl tr:hover td {
+  background: var(--surface-2);
+}
+.dl-tbl tr.active-row td {
+  background: rgba(91, 91, 246, 0.08);
+  font-weight: 600;
+}
+.dl-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+/* Tabla de Ranking de Asesores con Medallas */
+.lm-ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.lm-ranking-table th {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 2px solid var(--hair);
+}
+.lm-ranking-table th:first-child {
+  border-top-left-radius: 8px;
+}
+.lm-ranking-table th:last-child {
+  border-top-right-radius: 8px;
+}
+.lm-ranking-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink);
+  vertical-align: middle;
+}
+.lm-ranking-table tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.lm-ranking-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.lm-ranking-table tbody tr.pinned td {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important;
+  font-weight: 700;
+}
+.lm-medal {
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+}
+.lm-pos {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 12px;
+  width: 24px;
+  text-align: center;
+  display: inline-block;
+}
+
+.lm-advisor-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lm-advisor-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 1px solid var(--hair);
+}
+.lm-advisor-initials {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--hair);
+}
+.lm-advisor-name {
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.lm-advisor-group {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.lm-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border: 1px solid var(--hair);
+}
+
+/* Barra de porcentaje compacta */
+.lm-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lm-bar-bg {
+  flex: 1;
+  height: 6px;
+  background: var(--hair-2);
+  border-radius: 9999px;
+  overflow: hidden;
+  min-width: 50px;
+}
+.lm-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 0.3s ease;
+}
+
+/* Banner de filtro cruzado activo */
+.lm-xsel-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+.lm-xsel-banner button {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+/* Mapa de calor horario */
+.lm-heatmap-tip {
+  font-size: 12px;
+  line-height: 1.4;
+}

@@ -1,0 +1,534 @@
+/* Lip (asistente de líderes con Gemini) dentro de hub.
+   Sigue docs/GUIA_VISUAL_HUB.md: solo variables de hub (claro y oscuro automáticos),
+   iconos SVG de contorno sin emojis, bordes de 1px, tarjetas de 12-16px y cifras tabulares.
+   Todas las clases empiezan por "lip-" para no chocar con las de hub. */
+
+#sectionLip, #sectionLipConfig { color: var(--text-primary); }
+
+/* ---------- logo de Lip: el orbe de anillos de la app aparte ----------
+   Anillos superpuestos que giran. Cada capa tiene el borde exterior definido y se
+   desvanece hacia dentro; al estar desplazadas, sus bordes se cruzan.
+   Colores (pedido del 4 dic): en modo claro, azul y violeta (un color por anillo: índigo #6366f1,
+   azul #3b82f6 y violeta #8b5cf6); en modo oscuro, naranja con un resplandor fuerte.
+   Se usa en el menú de hub (#navLip), junto a las respuestas del chat y grande en el chat vacío. */
+.lip-orbe {
+  --t: 28px;
+  --anillo-a: rgba(99, 102, 241, 0.95);
+  --anillo-b: rgba(59, 130, 246, 0.9);
+  --anillo-c: rgba(139, 92, 246, 0.95);
+  --anillo-suave: rgba(99, 102, 241, 0.14);
+  --resplandor: rgba(99, 102, 241, 0.45);
+  --capa: transparent 0 50%, var(--anillo-suave) 68%, var(--anillo-a) 93%, transparent 97%;
+  width: var(--t); height: var(--t); border-radius: 50%; position: relative; flex: none; display: block;
+  background: radial-gradient(closest-side circle at 50% 50%, var(--capa));
+  filter: drop-shadow(0 0 calc(var(--t) * 0.12) var(--resplandor));
+}
+[data-theme="dark"] .lip-orbe {
+  --anillo-a: rgba(255, 122, 38, 1);
+  --anillo-b: rgba(255, 176, 92, 0.95);
+  --anillo-c: rgba(255, 122, 38, 1);
+  --anillo-suave: rgba(255, 136, 56, 0.18);
+  --resplandor: rgba(255, 118, 32, 0.75);
+}
+.lip-orbe::before, .lip-orbe::after { content: ""; position: absolute; border-radius: 50%; }
+.lip-orbe::before {
+  inset: -3%;
+  background: radial-gradient(closest-side circle at 45% 53%, transparent 0 52%, var(--anillo-suave) 70%, var(--anillo-b) 94%, transparent 98%);
+  opacity: 0.8;
+  animation: lip-girar 11s linear infinite;
+}
+.lip-orbe::after {
+  inset: 2%;
+  background: radial-gradient(closest-side circle at 55% 45%, transparent 0 54%, var(--anillo-suave) 72%, var(--anillo-c) 95%, transparent 98.5%);
+  opacity: 0.65;
+  animation: lip-girar 15s linear infinite reverse;
+}
+@keyframes lip-girar { to { transform: rotate(360deg); } }
+/* Mientras Gemini responde, los anillos giran rápido. */
+.lip-orbe--pensando::before { animation-duration: 1.4s; }
+.lip-orbe--pensando::after { animation-duration: 2s; }
+/* En el menú de hub, algo más grande que los demás íconos y con un resplandor que late. */
+.lip-orbe--nav { --t: 22px; transition: transform 0.15s ease; animation: lip-latido 3.2s ease-in-out infinite; }
+@media (hover: hover) { .nav-item:hover .lip-orbe--nav { transform: scale(1.1); } }
+body.sidebar-collapsed .lip-orbe--nav { --t: 24px; }
+@keyframes lip-latido {
+  0%, 100% { filter: drop-shadow(0 0 calc(var(--t) * 0.1) var(--resplandor)); }
+  50% { filter: drop-shadow(0 0 calc(var(--t) * 0.35) var(--resplandor)); }
+}
+/* Logo grande en el centro del chat vacío. */
+.lip-orbe--grande { --t: clamp(120px, 16vw, 180px); animation: lip-latido 4s ease-in-out infinite; }
+
+/* Botón de Lip en el menú de hub: resaltado con los colores de los anillos, sin barras
+   (pedido del 4 dic: ni la barra propia ni la de "activo" de hub).
+   Selectores con .nav-item doble para ganarle a la regla .nav-item de admin.html, que se carga después.
+   Con Lip abierta se usa el estilo de "activo" de hub, sin la barra. */
+.nav-item.nav-item--lip { font-weight: 700; margin-bottom: 10px; }
+.nav-item.nav-item--lip:not(.active) {
+  color: var(--text-primary);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.1) 45%, transparent 90%);
+}
+[data-theme="dark"] .nav-item.nav-item--lip:not(.active) {
+  color: #ffb36b;
+  background: linear-gradient(90deg, rgba(255, 122, 38, 0.18), transparent 85%);
+}
+.nav-item--lip.active::before { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lip-orbe::before, .lip-orbe::after, .lip-orbe--nav, .lip-orbe--grande { animation: none; }
+}
+
+/* better-ui: sombras en capas para dar relieve; los bordes quedan solo para separar, entradas y estados.
+   Claro: anillo de 1px + elevación + profundidad. Oscuro: solo un anillo blanco (las sombras no se ven). */
+:root {
+  --lip-sombra: 0px 0px 0px 1px oklch(0 0 0 / 0.06), 0px 1px 2px -1px oklch(0 0 0 / 0.06), 0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --lip-sombra-hover: 0px 0px 0px 1px oklch(0 0 0 / 0.08), 0px 1px 2px -1px oklch(0 0 0 / 0.08), 0px 2px 4px 0px oklch(0 0 0 / 0.06);
+}
+[data-theme="dark"] {
+  --lip-sombra: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --lip-sombra-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+}
+.lip { display: flex; flex-direction: column; gap: 16px; font-variant-numeric: tabular-nums; }
+.lip svg { flex-shrink: 0; }
+/* better-ui: el trazo sigue el peso del texto vecino (1.5px normal, 2px seminegrita, 2.5px ícono solo y destacado),
+   en píxeles reales gracias a non-scaling-stroke. */
+.lip-icono { width: 16px; height: 16px; stroke-width: 1.5; }
+.lip-icono--sm { width: 14px; height: 14px; }
+.lip-icono * { vector-effect: non-scaling-stroke; }
+.lip-boton .lip-icono, .lip-opcion .lip-icono, .lip-titulo .lip-icono, .lip-pastilla .lip-icono,
+.lip-acceso .lip-icono, .lip-delta .lip-icono, .lip-alerta-icono .lip-icono { stroke-width: 2; }
+.lip-enviar .lip-icono { stroke-width: 2.5; }
+
+/* ---------- tarjetas y textos base ---------- */
+.lip-tarjeta {
+  background: var(--bg-card);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--lip-sombra);
+  padding: 18px 20px;
+  min-width: 0;
+}
+.lip-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+/* Un botón pequeño en la cabecera (p. ej. "Abrir Tickets") no debe bajar el título: conserva sus 30 px para tocarlo,
+   pero no agranda la fila (30 px de botón − 2 × 7 px = 16 px, como el título). */
+.lip-cabecera > .lip-boton--sm { margin-block: -7px; }
+.lip-titulo {
+  margin: 0; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;
+}
+.lip-nota { font-size: 12px; color: var(--text-muted); }
+.lip-vacio { margin: 0; color: var(--text-muted); font-size: 13px; }
+.lip-aviso {
+  margin: 0; padding: 10px 14px; border-radius: var(--radius-sm, 8px); font-size: 13px;
+  background: var(--warning-bg, rgba(245, 158, 11, 0.1)); border: 1px solid var(--warning); color: var(--text-primary);
+}
+.lip-rojo { color: var(--danger); }
+.lip-verde { color: var(--success); }
+.lip-ambar { color: var(--warning); }
+.lip-pastilla {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap;
+}
+.lip-pastilla--acento { border-color: var(--accent); color: var(--accent); }
+.lip-pastilla--ia { border-color: var(--accent); color: var(--accent); font-size: 10.5px; padding: 0 6px; margin-right: 6px; }
+
+/* ---------- botones ---------- */
+.lip-boton {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; box-shadow: var(--lip-sombra); background: var(--bg-card); color: var(--text-primary);
+  transition-property: box-shadow, color; transition-duration: 150ms; transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.lip-boton--principal { background: var(--accent); border-color: var(--accent); box-shadow: none; color: #fff; }
+.lip-boton--enlace { border-color: transparent; box-shadow: none; background: none; color: var(--accent); padding: 0 6px; }
+.lip-boton--sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+/* better-ui: 2px menos de relleno del lado del ícono para que se vea centrado. */
+.lip-boton:has(> svg:first-child) { padding-inline-start: 12px; }
+.lip-boton--sm:has(> svg:first-child) { padding-inline-start: 10px; }
+@media (hover: hover) {
+  .lip-boton:hover:not(:disabled) { box-shadow: var(--lip-sombra-hover); color: var(--accent); }
+  .lip-boton--principal:hover:not(:disabled) { box-shadow: none; color: #fff; filter: brightness(1.08); }
+  .lip-boton--enlace:hover:not(:disabled) { box-shadow: none; }
+}
+.lip-boton:disabled { opacity: 0.5; cursor: not-allowed; }
+.lip-boton:focus-visible, .lip-opcion:focus-visible, .lip-acceso:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- selector de píldoras (pestañas) ---------- */
+.lip-selector {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px;
+  border: 1px solid transparent; box-shadow: var(--lip-sombra); background: var(--bg-secondary);
+}
+.lip-opcion {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 999px;
+  border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lip-opcion[aria-selected="true"] { background: var(--bg-card); color: var(--accent); box-shadow: var(--shadow); }
+.lip-barra-admin { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- vista previa (Preview User de hub) ---------- */
+.lip-banda {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius, 12px);
+  border: 1px solid var(--accent); background: var(--accent-glow, rgba(79, 124, 255, 0.1)); font-size: 13px;
+}
+
+/* ---------- encabezado del líder ---------- */
+.lip-encabezado { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+.lip-perfil { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.lip-avatar {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px;
+  background: var(--bg-secondary); color: var(--accent); border: 2px solid var(--accent);
+}
+.lip-avatar--sm { width: 40px; height: 40px; font-size: 14px; border-width: 1px; }
+/* better-ui: las fotos llevan un contorno de 1px negro o blanco al 10 %, nunca del color de acento. */
+img.lip-avatar { border: 0; outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px; }
+[data-theme="dark"] img.lip-avatar { outline-color: oklch(1 0 0 / 0.1); }
+.lip-saludo { font-size: 13px; color: var(--text-muted); }
+.lip-nombre { margin: 2px 0; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.lip-cargo { font-size: 13px; color: var(--text-secondary); }
+.lip-meta { text-align: right; }
+.lip-meta-etiqueta { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.lip-meta-cifra { font-size: 34px; font-weight: 700; line-height: 1.1; }
+.lip-meta-pie { font-size: 12.5px; color: var(--text-secondary); }
+.lip-tenue { color: var(--text-muted); font-weight: 500; }
+
+/* ---------- indicadores ---------- */
+.lip-indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lip-indicador { border: 1px solid transparent; box-shadow: var(--lip-sombra); border-radius: var(--radius, 12px); padding: 14px; background: var(--bg-secondary); }
+.lip-indicador-cabeza { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 12.5px; }
+.lip-indicador-valor { font-size: 24px; font-weight: 700; margin: 6px 0 4px; }
+.lip-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.lip-delta.sube { color: var(--success); }
+.lip-delta.baja { color: var(--danger); }
+.lip-delta.igual { color: var(--text-muted); }
+.lip-delta.neutro { color: var(--text-secondary); }
+
+/* ---------- alertas ---------- */
+.lip-alertas-grupo + .lip-alertas-grupo { margin-top: 14px; }
+.lip-subtitulo { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.lip-alerta { border: 1px solid transparent; box-shadow: var(--lip-sombra); border-radius: var(--radius, 12px); margin-bottom: 8px; background: var(--bg-card); }
+.lip-alerta summary {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none;
+}
+.lip-alerta summary::-webkit-details-marker { display: none; }
+.lip-alerta-icono { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; }
+.lip-alerta.riesgo .lip-alerta-icono { color: var(--danger); background: var(--danger-bg, rgba(239, 68, 68, 0.1)); }
+.lip-alerta.logro .lip-alerta-icono { color: var(--success); background: var(--success-bg, rgba(34, 197, 94, 0.1)); }
+.lip-alerta-textos { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.lip-alerta-titulo { font-size: 13.5px; }
+.lip-alerta-resumen { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lip-alerta[open] .lip-alerta-resumen { display: none; }
+.lip-alerta-flecha { color: var(--text-muted); transition: transform 0.2s; }
+.lip-alerta[open] .lip-alerta-flecha { transform: rotate(180deg); }
+.lip-alerta-detalle { padding: 0 12px 12px 52px; font-size: 13px; }
+.lip-alerta-detalle p { margin: 0 0 8px; color: var(--text-secondary); }
+.lip-nombres { display: flex; flex-wrap: wrap; gap: 6px; }
+.lip-nombres span { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border); }
+
+/* ---------- tablas ---------- */
+.lip-tabla-envoltura { overflow-x: auto; }
+.lip-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lip-tabla th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.lip-tabla td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+.lip-tabla tr:last-child td { border-bottom: 0; }
+.lip-tabla td.sube { color: var(--success); font-weight: 600; }
+.lip-tabla td.baja { color: var(--danger); font-weight: 600; }
+.lip-tabla tr.lip-fila-total td { font-weight: 700; }
+.lip-comparacion-cabeza { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 12px 0 6px; }
+.lip-comparacion-cabeza h3 { margin: 0; font-size: 15px; }
+.lip-periodo { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+.lip-destacado { margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
+
+/* ---------- chat ---------- */
+/* Chat vacío: el logo grande y un saludo ocupan el centro; se oculta con la primera pregunta. */
+.lip-bienvenida {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  flex: 1; min-height: 280px; text-align: center; padding: 24px 12px;
+}
+.lip-rejilla-3 ~ .lip-bienvenida { min-height: 160px; padding: 14px 12px; gap: 10px; }
+.lip-rejilla-3 ~ .lip-bienvenida .lip-orbe--grande { --t: clamp(72px, 9vw, 104px); }
+/* Pestaña Chat del súper admin: ocupa todo el alto visible y la barra de preguntas queda pegada abajo,
+   aunque haya pocos mensajes o ninguno. --lip-resto lo mide lip.js (inicio de Lip + relleno inferior de hub). */
+#lipRaiz > .lip:has(> .lip[role="tabpanel"] > .lip-compositor) { min-height: calc(100dvh - var(--lip-resto, 64px)); }
+#lipRaiz > .lip > .lip[role="tabpanel"]:has(> .lip-compositor) { flex: 1; }
+.lip[role="tabpanel"] > .lip-compositor { margin-top: auto; }
+.lip-bienvenida[hidden] { display: none; }
+.lip-bienvenida h2 { margin: 6px 0 0; font-size: 24px; font-weight: 700; }
+.lip-bienvenida p { margin: 0; max-width: 460px; font-size: 14px; color: var(--text-secondary); }
+.lip-chat { display: flex; flex-direction: column; gap: 10px; }
+.lip-chat:empty { display: none; }
+/* scroll-margin: al llevar un mensaje a la vista, que no quede detrás de la barra fija de preguntas. */
+.lip-mensaje { display: flex; gap: 8px; align-items: flex-start; scroll-margin-bottom: 150px; }
+.lip-mensaje.yo { justify-content: flex-end; }
+.lip-burbuja {
+  max-width: min(720px, 85%); padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5;
+  border: 1px solid transparent; box-shadow: var(--lip-sombra); background: var(--bg-card);
+}
+.lip-mensaje.yo .lip-burbuja { background: var(--accent); border-color: var(--accent); box-shadow: none; color: #fff; }
+.lip-mensaje.error .lip-burbuja { border-color: var(--danger); color: var(--danger); }
+.lip-burbuja p { margin: 0 0 6px; }
+.lip-burbuja p:last-child { margin-bottom: 0; }
+.lip-burbuja ul, .lip-burbuja ol { margin: 4px 0; padding-left: 20px; }
+.lip-mensaje .lip-orbe { margin-top: 2px; }
+/* Respuesta sin dato: ofrecer mandarla a la bandeja de Tickets de hub. */
+.lip-revision { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.lip-revision-texto { margin: 0; font-size: 12.5px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; }
+.lip-revision-comentario { flex: 1; min-width: 200px; }
+.lip-puntos { display: inline-flex; gap: 4px; }
+.lip-puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: lip-punto 1.2s infinite ease-in-out; }
+.lip-puntos i:nth-child(2) { animation-delay: 0.15s; }
+.lip-puntos i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes lip-punto { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+/* Barra de preguntas fija abajo mientras se recorre el panel. */
+.lip-compositor {
+  position: sticky; bottom: 0; z-index: 5; padding: 12px 0 4px;
+  background: linear-gradient(to bottom, transparent, var(--bg-primary) 30%);
+}
+.lip-sugerencias { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
+.lip-sugerencias::-webkit-scrollbar { display: none; }
+.lip-sugerencia { flex-shrink: 0; white-space: nowrap; }
+.lip-con-chat .lip-sugerencias { display: none; }
+.lip-sugerencia {
+  font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid transparent; box-shadow: var(--lip-sombra); background: var(--bg-card); color: var(--text-secondary);
+  transition-property: box-shadow, color; transition-duration: 150ms; transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .lip-sugerencia:hover:not(:disabled) { box-shadow: var(--lip-sombra-hover); color: var(--accent); }
+}
+.lip-caja {
+  /* better-ui: radio exterior = radio del botón de enviar (18) + relleno (8) + borde (1). El borde se queda: es una entrada. */
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 27px;
+  border: 1px solid var(--border); background: var(--bg-card); box-shadow: var(--shadow);
+}
+.lip-caja:focus-within { border-color: var(--accent); }
+.lip-caja textarea {
+  flex: 1; resize: none; border: 0; outline: 0; background: none; color: var(--text-primary);
+  font: inherit; font-size: 14px; line-height: 1.5; padding: 6px 0; max-height: 160px; overflow-y: hidden;
+}
+.lip-enviar {
+  width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--accent); color: #fff;
+  -webkit-tap-highlight-color: transparent;
+}
+.lip-enviar:disabled { opacity: 0.4; cursor: not-allowed; }
+.lip-pie { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+.lip-cupo { display: inline-flex; align-items: center; gap: 8px; }
+.lip-cupo.agotado { color: var(--danger); }
+
+/* Barra de consumo del cupo mensual. */
+.lip-progreso { width: 120px; height: 6px; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border); overflow: hidden; }
+.lip-progreso i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.lip-progreso.alto i { background: var(--warning); }
+.lip-progreso.lleno i { background: var(--danger); }
+.lip-progreso--ancho { width: 100%; margin-top: 4px; }
+
+/* ---------- súper admin ---------- */
+.lip-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.lip-rejilla-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lip-rejilla-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.lip-lider-cabeza { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.lip-lider-cabeza strong { display: block; font-size: 14.5px; }
+.lip-lider-cabeza span { display: block; font-size: 12.5px; color: var(--text-muted); }
+.lip-datos { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+.lip-datos dt { color: var(--text-muted); }
+.lip-datos dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.lip-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+/* Tarjetas de líderes: cada fila (cabecera, cada dato, botones y nota) se alinea con la misma fila de las
+   tarjetas vecinas, aunque un texto ocupe dos líneas en una sola. Se usa subgrid: la tarjeta toma las filas
+   de la rejilla y la lista de datos las de la tarjeta. Sin subgrid, se ve como antes. */
+@supports (grid-template-rows: subgrid) {
+  .lip-tarjeta--lider {
+    display: grid; grid-template-rows: subgrid; grid-row: span calc(var(--filas, 6) + 3); row-gap: 6px; align-content: start;
+  }
+  .lip-tarjeta--lider .lip-datos { grid-row: span var(--filas, 6); grid-template-rows: subgrid; }
+  .lip-tarjeta--lider .lip-lider-cabeza { margin-bottom: 4px; align-self: start; }
+  .lip-tarjeta--lider .lip-acciones { margin-top: 6px; align-self: start; }
+  .lip-tarjeta--lider > .lip-ayuda { margin: 0; }
+}
+
+.lip-editor { display: flex; flex-direction: column; gap: 4px; }
+.lip-editor-fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lip-entrada {
+  height: 32px; padding: 0 10px; border-radius: var(--radius-sm, 8px); border: 1px solid var(--border);
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 13px; width: 120px;
+}
+.lip-entrada:focus { outline: 0; border-color: var(--accent); }
+.lip-ayuda { font-size: 11.5px; color: var(--text-muted); }
+.lip-mensaje-form { font-size: 12px; color: var(--text-muted); min-height: 1em; }
+.lip-campo-precio { display: inline-flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--text-muted); }
+
+.lip-reglas { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); }
+.lip-reglas li + li { margin-top: 6px; }
+.lip-instruccion { white-space: pre-wrap; font-size: 12px; max-height: 360px; overflow: auto; padding: 12px; border-radius: var(--radius-sm, 8px); background: var(--bg-secondary); border: 1px solid var(--border); }
+.lip-detalles summary { cursor: pointer; color: var(--accent); font-size: 13px; margin-top: 12px; }
+
+/* ---------- Costo de Gemini (dentro de Dashboard General) ----------
+   Usa las piezas de los dashboards de hub (dashboard-hub.css: .grid, .card, .kpi2, .tbl, .vseg).
+   Aquí solo va lo que esos estilos no traen. */
+/* Bloques separados como en Team Sales (#tabContent): 26px entre bloques y sin el margen inferior de .grid. */
+.lip-tablero { display: flex; flex-direction: column; gap: 26px; }
+.lip-tablero > .grid, .lip-tablero > .lip-aviso { margin-bottom: 0; }
+/* Con una descripción larga, el título de la tarjeta empujaba el botón de descarga a otra línea
+   (en hub el título crece desde su ancho natural). Aquí crece desde 0: el botón queda arriba a la derecha. */
+.lip-tablero .card-h > div:first-child { flex-basis: 0; }
+/* Fila de 4 KPI: 4 columnas → 2 en pantallas medianas → 1 en celular. */
+.lip-g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Las cifras en dólares con 4 decimales son más largas que las de Team Sales: si no caben junto a la
+   variación, esta baja a otra línea en vez de montarse sobre la cifra. */
+.lip-g-4 .k2-body { flex-wrap: wrap; row-gap: 8px; }
+.lip-g-4 .k2-side { margin-left: auto; }
+.lip-modelo-nombre { font-size: 18px; font-weight: 700; margin: 2px 0 6px; overflow-wrap: anywhere; }
+/* Cifras de "Modelo actual": etiqueta chica en mayúsculas y valor grande. */
+.lip-cifras { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 12px 0 4px; }
+.lip-cifras dt { font-size: 11.5px; color: var(--muted, var(--text-muted)); text-transform: uppercase; letter-spacing: 0.04em; }
+.lip-cifras dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--ink, var(--text-primary)); }
+@media (prefers-reduced-motion: reduce) { .lip-puntos i { animation: none; } }
+
+/* ---------- pantallas angostas ---------- */
+@media (max-width: 1100px) {
+  .lip-g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lip-rejilla-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .lip-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lip-rejilla-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .lip-encabezado { grid-template-columns: 1fr; }
+  .lip-meta { text-align: left; }
+  .lip-tarjeta { padding: 14px; }
+  .lip-alerta-detalle { padding-left: 12px; }
+  .lip-progreso { width: 80px; }
+}
+@media (max-width: 420px) {
+  .lip-g-4 { grid-template-columns: 1fr; }
+}
+
+/* ---------- Dashboards declarativos generados en el chat + historial privado ---------- */
+.lip-pie-izq { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lip-btn-historial { color: var(--text-secondary); font-weight: 500; }
+.lip-btn-historial .lip-icono { width: 17px; height: 17px; stroke-width: 1.45; color: var(--text-muted); transition: color 150ms ease-out; }
+@media (hover: hover) {
+  .lip-btn-historial:hover:not(:disabled) .lip-icono { color: var(--accent); }
+}
+.lip-aclaracion-ops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.lip-db-ctx {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 6px; padding: 6px 12px; border-radius: 10px; font-size: 12.5px;
+  background: var(--bg-card); border: 1px solid var(--accent); color: var(--text-secondary);
+}
+.lip-db-ctx[hidden] { display: none; }
+.lip-burbuja--dashboard { max-width: min(100%, 980px); width: 100%; padding: 14px 16px; }
+
+.lip-db { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.lip-db-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 10px; border-bottom: 1px solid var(--border);
+}
+.lip-db-titulos { min-width: 0; flex: 1; }
+.lip-db-titulos h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.lip-db-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+.lip-db-acciones { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lip-db-estado { font-size: 12px; min-height: 0; }
+.lip-db-estado:empty { display: none; }
+.lip-db-cuerpo { display: flex; flex-direction: column; gap: 14px; }
+.lip-db-aviso { font-size: 12.5px; }
+
+.lip-db-bloque-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lip-db-bloque-h h4 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+
+.lip-db-kpis { display: grid; gap: 10px; }
+.lip-db-kpis--1 { grid-template-columns: minmax(0, 1fr); }
+.lip-db-kpis--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lip-db-kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lip-db-kpis--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.lip-db-kpi {
+  padding: 14px 16px; border-radius: 12px; background: var(--bg-secondary);
+  border: 1px solid var(--border); border-top: 3px solid var(--accent);
+}
+.lip-db-kpi--blue { border-top-color: var(--s-blue, #5b5bf6); }
+.lip-db-kpi--orange { border-top-color: var(--s-orange, #f97316); }
+.lip-db-kpi--aqua { border-top-color: var(--s-aqua, #06b6d4); }
+.lip-db-kpi--green { border-top-color: var(--success, #16a34a); }
+.lip-db-kpi-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+.lip-db-kpi-val { font-size: 24px; font-weight: 700; color: var(--text-primary); line-height: 1.15; }
+
+.lip-db-card {
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+}
+.lip-db-card .card-h { margin-bottom: 10px; }
+.lip-db-card .card-h h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.lip-db-card .card-h p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
+.lip-db-card-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lip-db-chart { width: 100%; height: 270px; }
+.lip-db--modal .lip-db-chart { height: 340px; }
+.lip-db-vacio { padding: 24px 12px; text-align: center; font-size: 13px; color: var(--text-muted); }
+
+.lip-db-tabla-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lip-db-tbl-wrap { max-height: 360px; overflow: auto; }
+.lip-db--modal .lip-db-tbl-wrap { max-height: 55vh; }
+.lip-db-buscar {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; height: 30px;
+  border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted);
+}
+.lip-db-buscar input {
+  border: 0; outline: 0; background: none; color: var(--text-primary); font: inherit; font-size: 12.5px; width: 150px;
+}
+.lip-db-buscar--full { display: flex; width: 100%; height: 36px; border-radius: 10px; }
+.lip-db-buscar--full input { width: 100%; flex: 1; }
+
+/* Menú desplegable de descarga 4 en 1 */
+.lip-db-dl-wrap { position: relative; display: inline-flex; }
+.lip-db-dl-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 175px;
+  padding: 6px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16); display: flex; flex-direction: column; gap: 2px;
+}
+.lip-db-dl-menu[hidden] { display: none; }
+.lip-db-dl-item {
+  width: 100%; text-align: left; border: 0; background: none; color: var(--text-primary);
+  font: inherit; font-size: 13px; font-weight: 500; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+}
+@media (hover: hover) {
+  .lip-db-dl-item:hover { background: var(--bg-secondary); color: var(--accent); }
+}
+.lip-db-btn-peligro { color: var(--danger); }
+
+/* Modal de pantalla completa + Drawer de historial */
+.lip-db-overlay {
+  position: fixed; inset: 0; z-index: 1200; background: rgba(10, 15, 30, 0.55);
+  backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.lip-db-overlay--drawer { justify-content: flex-end; padding: 0; }
+.lip-db-fullscreen {
+  width: min(1240px, 100%); max-height: 92vh; overflow: auto; background: var(--bg-card);
+  border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+}
+.lip-db-drawer {
+  width: min(440px, 94vw); height: 100vh; background: var(--bg-card); border-left: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 14px; padding: 20px; box-shadow: -12px 0 32px rgba(0, 0, 0, 0.22);
+}
+.lip-db-drawer-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lip-db-drawer-h h3 { margin: 0; font-size: 17px; font-weight: 700; color: var(--text-primary); }
+.lip-db-drawer-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.lip-db-hist-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px;
+  border-radius: 12px; border: 1px solid var(--border); background: var(--bg-secondary);
+}
+.lip-db-hist-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.lip-db-hist-info strong { font-size: 13.5px; color: var(--text-primary); overflow-wrap: anywhere; }
+.lip-db-hist-desc { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.lip-db-hist-acc { display: flex; gap: 6px; flex-shrink: 0; }
+
+@media (max-width: 900px) {
+  .lip-db-kpis--4, .lip-db-kpis--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .lip-db-kpis--4, .lip-db-kpis--3, .lip-db-kpis--2 { grid-template-columns: 1fr; }
+  .lip-db-fullscreen { padding: 14px; }
+}

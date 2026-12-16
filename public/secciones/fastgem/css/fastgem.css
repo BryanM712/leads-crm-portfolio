@@ -1,0 +1,169 @@
+/* =========================================================
+   Fastgem — estilos propios (sobre css/styles.css, copiado de Team Sales sin cambios)
+   ========================================================= */
+
+/* ---------- Escala de calor (pedido del usuario 13/11: los mapas de calor en azul no se leían como calor) ----------
+   Un solo tono naranja, de claro a oscuro (anclado en el naranja de la paleta, #eb6834), validado con
+   dataviz/validate_palette.js: luminosidad monótona y pasos >= 0,06. En oscuro, los valores altos son los más brillantes. */
+:root {
+  --heat-1: #fde6d6; --heat-2: #fac5a1; --heat-3: #f59f6c; --heat-4: #eb7a3f; --heat-5: #d65e24; --heat-6: #b0461a; --heat-7: #843411;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) { --heat-1: #5a2a16; --heat-2: #7c3519; --heat-3: #a3441f; --heat-4: #c95524; --heat-5: #e0682f; --heat-6: #f0884f; --heat-7: #f7ab7c; }
+}
+:root[data-theme="dark"] { --heat-1: #5a2a16; --heat-2: #7c3519; --heat-3: #a3441f; --heat-4: #c95524; --heat-5: #e0682f; --heat-6: #f0884f; --heat-7: #f7ab7c; }
+
+/* ---------- Rejillas ---------- */
+.g-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g-2x { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; } /* Cuenta y barras al mismo ancho: la tabla de Looker necesita espacio */
+.fg-stretch { align-items: stretch; }
+/* Subpestaña "Productos" (17/11): reúne Productos, Equipo y Mapa en bloques; dentro de cada bloque se mantiene el mismo
+   espacio entre tarjetas que en #tabContent. "Cant. Ordenes" abre con su título, sin el margen de arriba de .sec-h. */
+.fg-blk > * + * { margin-top: 26px; }
+/* Filtro desde los gráficos (píldora, filas clicables y atenuadas): en css/styles.css, común a las 3 secciones. */
+/* Interruptor Productos | Clientes de "Ventas" (17/11): misma cápsula que Personas | Grupo, con el total de cada opción */
+.fg-mswitch .vseg-opt { padding: 6px 14px; font-size: 12.5px; }
+.fg-mswitch .vseg-opt b { font-weight: 800; margin-left: 3px; }
+/* Si no cabe junto al título (celular), el interruptor baja a su propia línea en vez de apretar el título */
+.card-h:has(.fg-mswitch) { flex-wrap: wrap; row-gap: 10px; }
+.card-h:has(.fg-mswitch) > div:first-child { flex: 1 1 280px; min-width: 0; }
+#tabContent > .sec-h:first-child { margin-top: 2px; }
+
+/* Torta compacta: torta a la izquierda y lista a la derecha (pedido del usuario 13/11); en tarjetas angostas, una debajo de otra. */
+.card.cq { container-type: inline-size; }
+.donut-row { display: grid; grid-template-columns: minmax(140px, 3fr) minmax(0, 8fr); gap: 12px; align-items: center; }
+.donut-row .dl { margin-top: 0; }
+.donut-row .dl-row { padding: 5px 8px; }
+@container (max-width: 520px) { .donut-row { grid-template-columns: minmax(0, 1fr); } }
+/* En celular, una tabla con muchas columnas (Tipo de producto: 5) se desplaza dentro de su tarjeta, no la página entera */
+.donut-row > div:last-child { min-width: 0; overflow-x: auto; }
+/* Tabla junto a la torta (columnas de Looker) */
+.dl-tbl { font-size: 12.5px; }
+.dl-tbl th, .dl-tbl td { padding: 7px 5px; }
+.dl-tbl th:first-child, .dl-tbl td:first-child { padding-left: 6px; }
+.dl-tbl th { font-size: 10.5px; letter-spacing: .2px; white-space: normal; line-height: 1.2; vertical-align: bottom; }
+.dl-tbl td:first-child { max-width: 130px; }
+.dl-tbl tr.minor td:first-child { color: var(--ink-2); }
+.dl-tbl tbody tr:hover td { background: var(--hair-2); cursor: default; }
+/* % Δ como en Looker: texto con flecha de color, sin píldora (ocupa menos) */
+.dl-tbl .delta { font-size: 12px; padding: 0; background: none; gap: 3px; }
+.dl-tbl .delta.flat { color: var(--ink-2); }
+.card.expanded .donut-row .chart { height: 46vh !important; }
+/* Barras que llenan el alto de la fila (la de al lado manda) */
+.card.fill-card { display: flex; flex-direction: column; }
+.card.fill-card .chart.fill { flex: 1 1 auto; min-height: 320px; height: auto; }
+
+/* Listas-filtro al costado de la gráfica: sus estilos pasaron a css/styles.css (comunes, 17/11). */
+.g-map { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 20px; align-items: start; }
+.map-tbl { max-height: 470px; }
+/* Mapa ↔ tabla: filas clicables; la fila marcada queda resaltada en el color de acento (igual que el estado o punto en el mapa) */
+.map-tbl tr[data-st], .map-tbl tr[data-ci] { cursor: pointer; }
+.map-tbl tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fg-tbl tr.pinned td { background-color: color-mix(in srgb, var(--accent) 14%, var(--surface)) !important; color: var(--ink); font-weight: 700; }
+.fg-tbl tr.pinned td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.fg-tbl tr.pinned td b { color: var(--accent); }
+.btn.map-clear { height: 32px; font-size: 12px; padding: 0 12px; }
+/* Mapa de ciudades con zoom (city-cluster.js): botones + / − / ver todo y aviso de Ctrl + rueda */
+.map-stage { position: relative; min-width: 0; }
+.map-zoom { position: absolute; bottom: 10px; left: 10px; /* abajo a la izquierda: ahí solo está Alaska, sin datos; arriba tapaba Washington */ display: flex; flex-direction: column; border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); box-shadow: 0 2px 8px rgba(16, 24, 40, .08); overflow: hidden; z-index: 2; }
+.map-zoom button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s; }
+.map-zoom button + button { border-top: 1px solid var(--hair); }
+.map-zoom button svg { width: 16px; height: 16px; }
+.map-zoom button:hover:not(:disabled) { background: var(--ink); color: var(--surface); }
+.map-zoom button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.map-zoom button:disabled { color: var(--muted); opacity: .45; cursor: default; }
+.map-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity .2s; z-index: 2; padding: 7px 14px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 12.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(16, 24, 40, .18); }
+.map-hint.show { opacity: 1; }
+.chart-tip .r.sub { font-size: 12px; color: var(--ink-2); }
+.chart-tip .r.sub b { font-weight: 600; }
+.chart-tip .tip-sep { margin: 6px 0 2px; padding-top: 6px; border-top: 1px solid var(--hair); font-size: 11px; font-weight: 700; color: var(--muted); }
+.chart-tip .tip-foot { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.ord-grid > .card { display: flex; flex-direction: column; }
+.ord-grid .tbl-wrap { max-height: 360px; }
+.muted { color: var(--muted); font-weight: 500; }
+
+.kpi2 .k2-l { white-space: normal; line-height: 1.25; }
+
+/* ---------- Tablas con estilo HUB (columnas de Looker, barra de %, color suave por valor) ---------- */
+/* Títulos de columna resaltados (pedido del usuario 13/11): tinta fuerte, más peso y fondo propio, no gris tenue. */
+.fg-tbl th { color: var(--ink); font-weight: 800; font-size: 11.5px; letter-spacing: .4px; background: var(--surface-2); border-bottom: 2px solid var(--hair); padding-top: 10px; padding-bottom: 10px; }
+.fg-tbl th:first-child { border-top-left-radius: 10px; }
+.fg-tbl th:last-child { border-top-right-radius: 10px; }
+.rk .tr-head { color: var(--ink); font-weight: 800; font-size: 11.5px; letter-spacing: .3px; background: var(--surface-2); border-radius: 10px; padding-top: 8px; padding-bottom: 8px; margin-bottom: 6px; }
+.fg-tbl td.h { border-bottom-color: var(--surface); }
+.fg-tbl tbody tr:hover td.h { filter: brightness(.97); }
+.fg-tbl td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.fg-tbl td.rk { color: var(--muted); font-variant-numeric: tabular-nums; width: 34px; }
+.fg-tbl tfoot td { background: var(--surface); position: sticky; bottom: 0; }
+.fg-tbl .delta { font-size: 11px; }
+.nm-cell { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; vertical-align: middle; }
+.nm-cell > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.nm-cell .sw-dot { margin-right: 0; flex: none; }
+.nm-cell .mini-av { width: 26px; height: 26px; }
+.fg-tbl .bar-cell .track { width: 72px; }
+.fg-tbl tr.no-xy td:first-child + td, .fg-tbl tr.no-xy td:nth-child(2) { color: var(--muted); }
+.dl-row .nm small .delta { padding: 0 6px; font-size: 10.5px; vertical-align: 0; }
+
+/* ---------- Ranking de Rep (combinación Top vendedores + tabla de Looker) ---------- */
+.rk .tr-m.rk-m, .rk .tr-hm.rk-m { grid-template-columns: 52px 62px 128px; }
+.rk-pct { display: inline-grid !important; grid-template-columns: 1fr auto; gap: 8px; align-items: center; width: 100%; }
+.rk-pct i { display: block; height: 7px; border-radius: 99px; background: var(--hair-2); overflow: hidden; }
+.rk-pct em { display: block; height: 100%; border-radius: 99px; }
+.rk-pct b { min-width: 52px; text-align: right; font-weight: 700 !important; }
+.rk .tr-list { --row: 54px; max-height: calc(10 * var(--row) + 14px); }
+.rk-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 10px 6px 0; }
+.rk-foot b { color: var(--ink); }
+.card.expanded .rk .tr-list { max-height: none; }
+
+/* ---------- Detalle ---------- */
+.det-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.det-search { flex: 1 1 320px; max-width: 480px; }
+.det-count { font-size: 12px; color: var(--muted); }
+.det-wrap { max-height: 640px; }
+.fg-tbl.det th.sortable { cursor: pointer; user-select: none; }
+.fg-tbl.det th.sortable:hover { background: var(--hair-2); }
+.fg-tbl.det th.on { color: var(--accent); }
+.fg-tbl.det .srt { display: inline-block; width: 9px; color: var(--accent); }
+.fg-tbl.det .srt svg { width: 8px; height: 8px; color: var(--muted); opacity: .7; }
+.fg-tbl.det td.pkg { max-width: 260px; }
+.st-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 10px 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--st) 14%, transparent); color: var(--ink); }
+.st-pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 760px) {
+  .rk .tr-list { --row: 100px; }
+  .rk .tr-row .tr-m.rk-m { grid-template-columns: auto auto; row-gap: 4px; column-gap: 14px; width: 100%; }
+  .rk .tr-m .rk-pct { grid-column: 1 / -1; width: 100%; grid-template-columns: minmax(0, 1fr) auto; }
+  .rk .tr-m span:not(.rk-pct)::before { font-size: 11px; color: var(--muted); margin-right: 4px; }
+  .rk .tr-m span:nth-child(1)::before { content: 'Clientes'; }
+  .rk .tr-m span:nth-child(2)::before { content: 'Productos'; }
+}
+@media (max-width: 1280px) { .g-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) {
+  .g-2x, .g-map { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .g-4 { grid-template-columns: 1fr; }
+  .dd { max-width: 100%; min-width: 0; }
+  .dd-btn { max-width: 100%; min-width: 0; }
+  .dd-btn .val { min-width: 0; }
+  .rk .tr-m.rk-m { grid-template-columns: repeat(3, auto); }
+  .rk-pct { grid-template-columns: 56px auto; }
+}
+
+/* ---------- Ajustes 13/11 (tarde) ---------- */
+/* Detalle: la barra horizontal siempre a la vista. La tabla se desplaza dentro de su caja (que cabe en la pantalla),
+   no la página ni la tarjeta ampliada; antes la barra quedaba al final de las 312 filas. */
+.det-wrap { max-height: clamp(320px, calc(100vh - 230px), 640px); scrollbar-width: auto; }
+.card.expanded:has(> .det-wrap) { display: flex; flex-direction: column; overflow: hidden; }
+.card.expanded > .det-wrap { flex: 1 1 auto; min-height: 0; max-height: none; }
+.card.expanded .map-tbl { max-height: calc(94vh - 170px); }
+.btn.map-clear { white-space: nowrap; flex: none; }
+/* Filtros State y City encima de la tabla de cada mapa, dentro de la tarjeta (17/11, como en Fastgem Leads) */
+.loc-col { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.map-f { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.map-f .map-clear { margin-left: auto; }
+.loc-col .map-tbl { max-height: 424px; } /* 470 − la fila de filtros: la tarjeta no crece */
+/* Mapa con zoom: se puede arrastrar → aviso con mano (17/11); el cursor de mano lo pone city-cluster.js */
+.map-pan { display: inline-flex; align-items: center; gap: 7px; top: 12px; bottom: auto; white-space: nowrap; }
+.map-pan svg { width: 15px; height: 15px; }
