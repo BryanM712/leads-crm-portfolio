@@ -73,6 +73,7 @@ async function seedUsersAndLeads() {
          ON CONFLICT (usuario_id, sistema_slug) DO UPDATE SET rol_sistema = EXCLUDED.rol_sistema, activo = TRUE`,
         [userId, u.rol_sistema]
       );
+      await query('DELETE FROM usuario_overrides WHERE usuario_id = $1', [userId]).catch(() => {});
 
       if (u.fg) {
         await query(

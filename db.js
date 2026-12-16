@@ -867,6 +867,8 @@ async function initDB() {
         `);
         await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_asesor_alias_fuente ON etl_asesor_alias (alias, fuente);");
         await pool.query("CREATE INDEX IF NOT EXISTS idx_asesor_alias_usuario ON etl_asesor_alias (usuario_id);");
+        await pool.query("ALTER TABLE etl_asesor_alias ADD COLUMN IF NOT EXISTS desde DATE;");
+        await pool.query("ALTER TABLE etl_asesor_alias ADD COLUMN IF NOT EXISTS hasta DATE;");
 
         // Backfill único: una fila por cada valor actual de fastgem_user y
         // ringcentral_user. ON CONFLICT para que repeticiones al reiniciar
