@@ -66,7 +66,7 @@
       '<span class="nav-text">Reportar problema</span>';
 
     var salir = footer.querySelector('[onclick*="logout"]');
-    if (salir) footer.insertBefore(btn, salir);
+    if (salir && salir.parentNode) salir.parentNode.insertBefore(btn, salir);
     else footer.appendChild(btn);
   }
 

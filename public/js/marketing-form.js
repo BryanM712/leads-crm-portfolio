@@ -198,6 +198,7 @@
 
   /* ─── Load dynamic users ───────────────────────────────────────────── */
   async function loadUsuarios() {
+    return; // Desactivado en versión portafolio (sin llamadas externas)
     try {
       const res = await fetch(USERS_WEBHOOK_URL);
       if (res.ok) {
@@ -215,6 +216,7 @@
   // Reglas de asignación al día. Si el webhook falla se usa el respaldo de
   // arriba: es preferible enrutar con datos de ayer que no dejar pedir nada.
   async function loadEquipo() {
+    return; // Desactivado en versión portafolio (sin llamadas externas)
     try {
       const res = await fetch(EQUIPO_WEBHOOK_URL);
       if (!res.ok) return;
