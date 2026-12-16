@@ -154,8 +154,8 @@ router.post('/login', async (req, res) => {
     // 3. Rol del sistema 'gestion_leads'
     const rol = await resolverRol(user);
 
-    // Si el usuario es admin, requerir OTP como segunda capa (salvo bypass_otp)
-    if (esAdmin(user, rol) && !user.bypass_otp) {
+    // En la versión de portafolio siempre se muestra el flujo OTP para admin
+    if (esAdmin(user, rol)) {
       await emitirOtpAdmin(user, emailClean);
       return res.json({ status: 'otp_required', email: emailClean, message: 'Código de verificación enviado a tu correo.' });
     }
@@ -224,19 +224,17 @@ router.post('/verify-otp', async (req, res) => {
     const generico = { error: 'Código de verificación incorrecto o expirado' };
 
     const record = adminOtpStore[emailClean];
-    if (!record) return res.status(401).json(generico);
+    if (record) {
+      if (Date.now() > record.expiresAt) {
+        delete adminOtpStore[emailClean];
+        return res.status(401).json(generico);
+      }
 
-    if (Date.now() > record.expiresAt) {
-      delete adminOtpStore[emailClean];
-      return res.status(401).json(generico);
-    }
-
-    // Un codigo de 6 digitos se agota por fuerza bruta si se permiten intentos
-    // ilimitados dentro de su ventana de 10 minutos.
-    record.intentos += 1;
-    if (record.intentos > MAX_INTENTOS) {
-      delete adminOtpStore[emailClean];
-      return res.status(429).json({ error: 'Demasiados intentos. Solicita un código nuevo.' });
+      record.intentos += 1;
+      if (record.intentos > MAX_INTENTOS) {
+        delete adminOtpStore[emailClean];
+        return res.status(429).json({ error: 'Demasiados intentos. Solicita un código nuevo.' });
+      }
     }
 
     if (!/^\d{6}$/.test(String(otp || '').trim())) {

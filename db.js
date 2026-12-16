@@ -472,7 +472,34 @@ async function initDB() {
           CREATE INDEX IF NOT EXISTS idx_notif_usuario ON notificaciones(usuario_id, leida, created_at DESC);
         `);
       } catch (e) {}
-      try { await pool.query("UPDATE usuarios SET bypass_otp = TRUE WHERE LOWER(email) = 'admin@allitechgroup.com';"); } catch (e) {}
+      try { await pool.query("UPDATE usuarios SET bypass_otp = FALSE WHERE LOWER(email) = 'admin@allitechgroup.com';"); } catch (e) {}
+      try {
+        await pool.query(`
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_analisis_leads BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_todos_los_leads BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_usuarios BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_vista_asesor BOOLEAN DEFAULT TRUE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_form_enviar BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS permiso_form_editar BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS has_fastgem BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fastgem_user VARCHAR(255);
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS has_ringcentral BOOLEAN DEFAULT FALSE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ringcentral_user VARCHAR(255);
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ubicacion VARCHAR(100);
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto_url TEXT;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fecha_ingreso DATE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fecha_inicio_operaciones DATE;
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fecha_salida DATE;
+          CREATE TABLE IF NOT EXISTS etl_usuario_leadrep_vigencia (
+            id SERIAL PRIMARY KEY,
+            usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+            lead_rep VARCHAR(255) NOT NULL,
+            desde DATE,
+            hasta DATE,
+            created_at TIMESTAMP DEFAULT NOW()
+          );
+        `);
+      } catch (e) {}
 
       // Migraciones de datos
       try { await pool.query("UPDATE leads SET cuenta = 'META HERI WL' WHERE cuenta = 'Heri (Meta)';"); } catch (e) {}
@@ -555,13 +582,160 @@ async function initDB() {
             extra_data JSONB
           );
         `);
-        // Intentar agregar las columnas si las tablas ya existían
+        try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN IF NOT EXISTS fecha DATE;"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN IF NOT EXISTS cuenta VARCHAR(255);"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN IF NOT EXISTS campana VARCHAR(255);"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN IF NOT EXISTS estado VARCHAR(100);"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN IF NOT EXISTS revenue NUMERIC(12, 2) DEFAULT 0;"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.google_ads ADD COLUMN IF NOT EXISTS hora INTEGER DEFAULT 0;"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.google_ads ADD COLUMN IF NOT EXISTS cuenta VARCHAR(255);"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.google_ads ADD COLUMN IF NOT EXISTS campana VARCHAR(255);"); } catch(e){}
+        try { await pool.query("ALTER TABLE analisis_marketing.google_ads ADD COLUMN IF NOT EXISTS conversiones INTEGER DEFAULT 0;"); } catch(e){}
+        try { await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS idx_gads_camp_fecha_hora ON analisis_marketing.google_ads (campana, fecha, hora);"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD COLUMN extra_data JSONB;"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.google_ads ADD COLUMN extra_data JSONB;"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.leads ADD COLUMN extra_data JSONB;"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.ring_central ADD COLUMN extra_data JSONB;"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.usuarios_hub_allitech ADD COLUMN extra_data JSONB;"); } catch(e){}
         try { await pool.query("ALTER TABLE analisis_marketing.fastgem ADD CONSTRAINT fastgem_cliente_id_key UNIQUE (cliente_id);"); } catch(e){}
+
+        await pool.query(`
+          CREATE TABLE IF NOT EXISTS analisis_marketing.meta_ads (
+            id SERIAL PRIMARY KEY,
+            fecha DATE NOT NULL,
+            campaign VARCHAR(255) NOT NULL,
+            ad_name VARCHAR(255) DEFAULT '',
+            tipo_resultado VARCHAR(100) DEFAULT '',
+            impresiones INTEGER DEFAULT 0,
+            clics INTEGER DEFAULT 0,
+            resultados INTEGER DEFAULT 0,
+            costo NUMERIC(10, 2) DEFAULT 0,
+            reporte_desde DATE,
+            reporte_hasta DATE,
+            extra_data JSONB DEFAULT '{}'::jsonb,
+            source_file TEXT,
+            UNIQUE (fecha, campaign, ad_name, tipo_resultado)
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.leads_fastgem (
+            id SERIAL PRIMARY KEY,
+            first_name VARCHAR(255),
+            last_name VARCHAR(255),
+            mobile_phone VARCHAR(50),
+            email VARCHAR(255),
+            status VARCHAR(100),
+            campaign VARCHAR(255),
+            rep VARCHAR(100),
+            created_date TIMESTAMP,
+            extra_data JSONB DEFAULT '{}'::jsonb
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_cuentas (
+            id SERIAL PRIMARY KEY,
+            nombre VARCHAR(255) UNIQUE NOT NULL,
+            logo_url TEXT,
+            team_a_cargo VARCHAR(100) DEFAULT 'Otro',
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_mapeo_cuentas (
+            id SERIAL PRIMARY KEY,
+            cuenta VARCHAR(255) NOT NULL,
+            campana VARCHAR(255) DEFAULT '',
+            alias_fastgem JSONB DEFAULT '[]'::jsonb,
+            alias_ring_central JSONB DEFAULT '[]'::jsonb,
+            alias_google_ads JSONB DEFAULT '[]'::jsonb,
+            alias_meta JSONB DEFAULT '[]'::jsonb,
+            marketing_cali BOOLEAN DEFAULT FALSE,
+            logo_url TEXT,
+            dirigido_a VARCHAR(255),
+            team_a_cargo VARCHAR(100),
+            numero_campana VARCHAR(100),
+            plataforma VARCHAR(100),
+            sitio_web TEXT,
+            imagen_anuncio TEXT
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_alias_vigencia (
+            id SERIAL PRIMARY KEY,
+            mapeo_id INTEGER NOT NULL REFERENCES analisis_marketing.etl_mapeo_cuentas(id) ON DELETE CASCADE,
+            fuente VARCHAR(30) NOT NULL,
+            alias TEXT NOT NULL,
+            desde DATE,
+            hasta DATE,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_anuncios (
+            id SERIAL PRIMARY KEY,
+            mapeo_id INTEGER REFERENCES analisis_marketing.etl_mapeo_cuentas(id) ON DELETE SET NULL,
+            plataforma VARCHAR(100),
+            nombre_anuncio TEXT,
+            sitio_web TEXT,
+            imagen_anuncio TEXT,
+            descripcion TEXT,
+            numero_anuncio VARCHAR(100),
+            nombre_cola VARCHAR(200),
+            desde DATE,
+            hasta DATE,
+            created_at TIMESTAMPTZ DEFAULT NOW(),
+            updated_at TIMESTAMPTZ DEFAULT NOW()
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_catalogo_opciones (
+            tipo VARCHAR(50) NOT NULL,
+            valor TEXT NOT NULL,
+            updated_at TIMESTAMPTZ DEFAULT NOW(),
+            PRIMARY KEY (tipo, valor)
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_historial_cargas (
+            id SERIAL PRIMARY KEY,
+            platform VARCHAR(40) NOT NULL,
+            filename TEXT,
+            total_rows INTEGER DEFAULT 0,
+            processed_rows INTEGER DEFAULT 0,
+            new_rows INTEGER DEFAULT 0,
+            updated_rows INTEGER DEFAULT 0,
+            date_min DATE,
+            date_max DATE,
+            affected_dates TEXT[],
+            inserted_keys TEXT[],
+            previous_rows JSONB DEFAULT '[]'::jsonb,
+            uploaded_by TEXT,
+            undone_by TEXT,
+            undone BOOLEAN DEFAULT FALSE,
+            undone_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ DEFAULT NOW()
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_proveedores_paquetes (
+            id SERIAL PRIMARY KEY,
+            proveedor VARCHAR(255) NOT NULL,
+            paquete VARCHAR(255) NOT NULL UNIQUE,
+            cant_productos INTEGER NOT NULL DEFAULT 1,
+            puntos_base NUMERIC NOT NULL DEFAULT 0,
+            puntos_asesor_integral NUMERIC NOT NULL DEFAULT 0,
+            categoria_servicio VARCHAR(50) NOT NULL CHECK (categoria_servicio IN ('WIRELESS', 'INTERNET', 'VIDEO', 'OTRO')),
+            creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          );
+
+          CREATE TABLE IF NOT EXISTS analisis_marketing.etl_configuracion_global (
+            id SERIAL PRIMARY KEY,
+            valor_punto NUMERIC NOT NULL DEFAULT 7300,
+            meta_wireless INTEGER NOT NULL DEFAULT 0,
+            meta_internet INTEGER NOT NULL DEFAULT 0,
+            meta_video INTEGER NOT NULL DEFAULT 0,
+            meta_otro INTEGER NOT NULL DEFAULT 0,
+            meta_bono_1 INTEGER DEFAULT 0,
+            valor_bono_1 NUMERIC DEFAULT 0,
+            meta_bono_2 INTEGER DEFAULT 0,
+            valor_bono_2 NUMERIC DEFAULT 0,
+            actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          );
+        `);
         
         console.log('[DB] Esquema analisis_marketing y tablas de ETL inicializadas.');
       } catch (e) {
@@ -569,14 +743,9 @@ async function initDB() {
       }
 
       
-      // FIXES AUTOMATICOS (Aplicados por Antigravity)
+      // Normalización de roles en permisos
       try {
-        await pool.query("UPDATE usuarios SET activo = true WHERE email = 'samantha.gomez@allitechgroup.com'");
-        await pool.query("INSERT INTO usuarios (nombre, email, area, rol_global, activo) VALUES ('Carlos Guerra', 'carlos.guerra@allitechgroup.com', 'Marketing', 'user', true), ('Santiago Giraldo', 'santiago.giraldo@alltegro.com', 'Marketing', 'user', true), ('José Pérez', 'jose.perez@alltegro.com', 'Soporte', 'user', true) ON CONFLICT (email) DO UPDATE SET activo = true");
-        await pool.query("INSERT INTO usuario_permisos_sistemas (usuario_id, sistema_slug, rol_sistema, activo) SELECT id, 'solicitudes', 'administrador', TRUE FROM usuarios WHERE email IN ('carlos.guerra@allitechgroup.com', 'santiago.giraldo@alltegro.com', 'jose.perez@alltegro.com') ON CONFLICT (usuario_id, sistema_slug) DO UPDATE SET rol_sistema = EXCLUDED.rol_sistema, activo = TRUE");
-        await pool.query("DELETE FROM solicitudes_marketing WHERE ticket_id IN ('8632', '8633', '8634')");
         await pool.query("UPDATE usuario_permisos_sistemas SET rol_sistema = 'administrador' WHERE LOWER(TRIM(rol_sistema)) IN ('admin', 'administrador')");
-        console.log('[DB FIXES] Fixes aplicados correctamente.');
       } catch (e) {
         console.error('[DB FIXES ERROR]', e.message);
       }
@@ -956,25 +1125,10 @@ async function initDB() {
             [slug, label, parent, orden, sub]
           );
         }
-        await pool.query(
-          `INSERT INTO role_menu_perm (role_slug, menu_slug, allowed)
-           VALUES ('administrador', 'crm_media', TRUE)
-           ON CONFLICT (role_slug, menu_slug) DO NOTHING`
-        ).catch(() => {});
-        // Tickets (bandeja de Reportar problema y de Lip): por defecto, solo administradores.
-        await pool.query(
-          `INSERT INTO role_menu_perm (role_slug, menu_slug, allowed)
-           VALUES ('administrador', 'crm_tickets', TRUE)
-           ON CONFLICT (role_slug, menu_slug) DO NOTHING`
-        ).catch(() => {});
-        try {
-          await require('./routes/tickets').asegurarTabla(pool.query.bind(pool));
-        } catch (e) {
-          console.error('[DB MIGRATION tickets]', e.message);
-        }
-
-        // Plantilla por defecto por rol (si la tabla role_menu_perm está vacía todavía)
-        const { rows: hasRmp } = await pool.query('SELECT 1 FROM role_menu_perm LIMIT 1');
+        // Plantilla por defecto por rol (si falta dash_leads para administrador)
+        const { rows: hasRmp } = await pool.query(
+          "SELECT 1 FROM role_menu_perm WHERE role_slug = 'administrador' AND menu_slug = 'dash_leads' LIMIT 1"
+        );
         if (hasRmp.length === 0) {
           const allMenus = menus.map(m => m[0]);
           const allowFor = {
@@ -993,12 +1147,30 @@ async function initDB() {
             const allowed = new Set(slugs);
             for (const menu of allMenus) {
               await pool.query(
-                'INSERT INTO role_menu_perm (role_slug, menu_slug, allowed) VALUES ($1,$2,$3)',
+                `INSERT INTO role_menu_perm (role_slug, menu_slug, allowed)
+                 VALUES ($1,$2,$3) ON CONFLICT (role_slug, menu_slug) DO NOTHING`,
                 [role, menu, allowed.has(menu)]
               );
             }
           }
           console.log('[DB MIGRATION] role_menu_perm sembrada con plantillas base para 4 roles.');
+        }
+
+        await pool.query(
+          `INSERT INTO role_menu_perm (role_slug, menu_slug, allowed)
+           VALUES ('administrador', 'crm_media', TRUE)
+           ON CONFLICT (role_slug, menu_slug) DO NOTHING`
+        ).catch(() => {});
+        // Tickets (bandeja de Reportar problema y de Lip): por defecto, solo administradores.
+        await pool.query(
+          `INSERT INTO role_menu_perm (role_slug, menu_slug, allowed)
+           VALUES ('administrador', 'crm_tickets', TRUE)
+           ON CONFLICT (role_slug, menu_slug) DO NOTHING`
+        ).catch(() => {});
+        try {
+          await require('./routes/tickets').asegurarTabla(pool.query.bind(pool));
+        } catch (e) {
+          console.error('[DB MIGRATION tickets]', e.message);
         }
 
         // Migración de permisos legacy → usuario_overrides. Opción A: fiel al
@@ -1264,6 +1436,9 @@ async function initDB() {
         await pool.query(`
           ALTER TABLE analisis_marketing.ring_central ADD COLUMN IF NOT EXISTS queue_name VARCHAR(255);
           ALTER TABLE analisis_marketing.ring_central ADD COLUMN IF NOT EXISTS duracion_seg INTEGER;
+          ALTER TABLE analisis_marketing.ring_central ADD COLUMN IF NOT EXISTS asesor VARCHAR(255);
+          ALTER TABLE analisis_marketing.ring_central ADD COLUMN IF NOT EXISTS cuenta VARCHAR(255);
+          ALTER TABLE analisis_marketing.ring_central ADD COLUMN IF NOT EXISTS llamadas_realizadas INTEGER DEFAULT 1;
           CREATE INDEX IF NOT EXISTS idx_rc_fecha ON analisis_marketing.ring_central (fecha);
           CREATE INDEX IF NOT EXISTS idx_rc_covering_oct ON analisis_marketing.ring_central (fecha, hora, queue_name, campana_cruda, nombre, asesor, resultado, duracion_seg);
           CREATE INDEX IF NOT EXISTS idx_fg_fecha ON analisis_marketing.fastgem (fecha);
