@@ -486,6 +486,7 @@ async function initDB() {
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS has_ringcentral BOOLEAN DEFAULT FALSE;
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ringcentral_user VARCHAR(255);
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ubicacion VARCHAR(100);
+          ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ext_ringcentral VARCHAR(50);
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS foto_url TEXT;
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fecha_ingreso DATE;
           ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS fecha_inicio_operaciones DATE;
