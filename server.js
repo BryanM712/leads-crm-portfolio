@@ -348,6 +348,7 @@ const APP_VERSION = pkg.version;
 // uptime. El desglose de leads y el estado de las integraciones se movio a
 // /api/health/full: sin token, cualquiera desde fuera veia cuantos leads hay
 // en la base y que conectores estan configurados.
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',

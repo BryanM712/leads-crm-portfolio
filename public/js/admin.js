@@ -15114,9 +15114,8 @@ async function saveConfigUsuario(id, btn) {
 
 async function loadConfigGlobal() {
   try {
-    const res = await fetch(`${API_URL}/api/etl/config/global`, { headers: { 'Authorization': `Bearer ${jwtToken}` }});
-    if(!res.ok) return;
-    const cfg = await res.json();
+    const cfg = await apiCall('GET', '/api/etl/config/global');
+    if (!cfg) return;
     document.getElementById('cfgValorPunto').value = cfg.valor_punto || 7300;
     document.getElementById('cfgMetaWireless').value = cfg.meta_wireless || 0;
     document.getElementById('cfgMetaInternet').value = cfg.meta_internet || 0;
@@ -15213,10 +15212,9 @@ async function populateAsesorSelect() {
     const sel = document.getElementById('mktAsesorSelect');
     if(sel.options.length > 1) return; // already loaded
     try {
-        const res = await fetch(`/api/advisors`, { headers: { 'Authorization': `Bearer ${jwtToken}` }});
-        if(res.ok) {
-            const data = await res.json();
-            const users = data.users || data; // depending on structure
+        const data = await apiCall('GET', '/api/advisors');
+        if (data) {
+            const users = data.advisors || data.users || data;
             if(Array.isArray(users)) {
                 users.forEach(u => {
                     const opt = document.createElement('option');
@@ -15243,9 +15241,8 @@ async function loadAsesorComisiones() {
     container.innerHTML = '<div class="spinner" style="margin: 40px auto;"></div>';
     
     try {
-        const res = await fetch(`/api/etl/liquidaciones/proyeccion?asesor=${encodeURIComponent(name)}&from=${from}&to=${to}`, { headers: { 'Authorization': `Bearer ${jwtToken}` } });
-        if(!res.ok) throw new Error('Error de red');
-        const data = await res.json();
+        const data = await apiCall('GET', `/api/etl/liquidaciones/proyeccion?asesor=${encodeURIComponent(name)}&from=${from}&to=${to}`);
+        if (!data) throw new Error('Error de red');
         
         // Render Liquidacion HTML
         let html = `
