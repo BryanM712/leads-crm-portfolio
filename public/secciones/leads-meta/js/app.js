@@ -1128,7 +1128,8 @@
         }]
       });
     }
-    if (window.CSV && typeof CSV.decorate === 'function') CSV.decorate(content);
+    const _tabContent = document.getElementById('tabContent');
+    if (_tabContent && window.CSV && typeof CSV.decorate === 'function') CSV.decorate(_tabContent);
   }
 
   async function render(forceRefresh = false) {

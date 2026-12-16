@@ -1336,6 +1336,7 @@ async function initDB() {
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
           );
         `);
+        await pool.query("ALTER TABLE grupo_reglas_leads ADD COLUMN IF NOT EXISTS max_intentos INT DEFAULT 4;");
         await pool.query(`
           INSERT INTO grupo_reglas_leads (lead_rep, cuentas_permitidas, campanas_permitidas, activo)
           VALUES ('ADRIANA FLOREZ (GRUPO A-B)', '["META ROYI"]'::jsonb, '[]'::jsonb, TRUE)
