@@ -1,10 +1,14 @@
+databases:
+  - name: leads-crm-db
+    plan: free
+
 services:
   - type: web
     name: leads-crm-portfolio
     runtime: node
     plan: free
     buildCommand: npm install --omit=dev
-    startCommand: node seed.js && node server.js
+    startCommand: node seed.js && node seed_etl_full.js && node server.js
     envVars:
       - key: NODE_ENV
         value: production
@@ -12,3 +16,9 @@ services:
         generateValue: true
       - key: ALLOWED_ORIGINS
         value: https://leads-crm-portfolio.onrender.com,http://localhost:3000
+      - key: PGSSL
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: leads-crm-db
+          property: connectionString
