@@ -120,27 +120,27 @@ async function seedUsersAndLeads() {
     }
   }
 
-  // Seed CRM leads if fewer than 15
+  const firstNames = ['Juan', 'Carolina', 'Andrés', 'Diana', 'Roberto', 'Laura', 'Miguel', 'Sofía', 'Diego', 'Paula', 'Sebastián', 'Lucía', 'Mateo', 'Valeria', 'Daniel'];
+  const lastNames = ['Torres', 'Gómez', 'Restrepo', 'Silva', 'Mendoza', 'Vargas', 'Salazar', 'Herrera', 'Castro', 'Morales', 'Ortiz', 'Rojas', 'Ramírez', 'Díaz', 'Navarro'];
+  const cities = ['Miami, FL', 'Orlando, FL', 'Houston, TX', 'Dallas, TX', 'Atlanta, GA', 'Charlotte, NC'];
+  const campaigns = [
+    { camp: 'MRF_Fibra_Promo_2026', cuenta: 'META ROYI', plat: 'fb' },
+    { camp: 'TMM_Mobile_Unlimited_2026', cuenta: 'META TAEKNO', plat: 'ig' },
+    { camp: 'Google_Fiber_Search_2026', cuenta: 'GOOGLE FIBRA', plat: 'google' },
+    { camp: 'Meca_Internet_Duo_2026', cuenta: 'MECA TELECOM', plat: 'fb' }
+  ];
+  const advisorIds = [
+    userIds['asesor1@allitechgroup.com'],
+    userIds['asesor2@allitechgroup.com'],
+    userIds['asesor3@allitechgroup.com'],
+    userIds['asesor4@allitechgroup.com'],
+    userIds['asesor5@allitechgroup.com']
+  ].filter(Boolean);
+
+  // Seed historical CRM leads if fewer than 15
   const leadCountRes = await query('SELECT COUNT(*)::int AS c FROM leads');
   const existingLeads = parseInt(leadCountRes.rows[0]?.c || 0, 10);
   if (existingLeads < 15) {
-    const firstNames = ['Juan', 'Carolina', 'Andrés', 'Diana', 'Roberto', 'Laura', 'Miguel', 'Sofía', 'Diego', 'Paula', 'Sebastián', 'Lucía', 'Mateo', 'Valeria', 'Daniel'];
-    const lastNames = ['Torres', 'Gómez', 'Restrepo', 'Silva', 'Mendoza', 'Vargas', 'Salazar', 'Herrera', 'Castro', 'Morales', 'Ortiz', 'Rojas', 'Ramírez', 'Díaz', 'Navarro'];
-    const cities = ['Miami, FL', 'Orlando, FL', 'Houston, TX', 'Dallas, TX', 'Atlanta, GA', 'Charlotte, NC'];
-    const campaigns = [
-      { camp: 'MRF_Fibra_Promo_2026', cuenta: 'META ROYI', plat: 'fb' },
-      { camp: 'TMM_Mobile_Unlimited_2026', cuenta: 'META TAEKNO', plat: 'ig' },
-      { camp: 'Google_Fiber_Search_2026', cuenta: 'GOOGLE FIBRA', plat: 'google' },
-      { camp: 'Meca_Internet_Duo_2026', cuenta: 'MECA TELECOM', plat: 'fb' }
-    ];
-    const advisorIds = [
-      userIds['asesor1@allitechgroup.com'],
-      userIds['asesor2@allitechgroup.com'],
-      userIds['asesor3@allitechgroup.com'],
-      userIds['asesor4@allitechgroup.com'],
-      userIds['asesor5@allitechgroup.com']
-    ].filter(Boolean);
-
     const rng = makeRng('crm-leads-portfolio-2026');
     for (let i = 0; i < 45; i++) {
       const fn = firstNames[i % firstNames.length];
@@ -151,7 +151,7 @@ async function seedUsersAndLeads() {
       const city = cities[i % cities.length];
       const c = campaigns[i % campaigns.length];
       const daysAgo = Math.floor(rng() * 25);
-      const bucket = i % 5; // 0,1 = pendiente sin asignar/en cola; 2 = volver_llamar; 3,4 = completado
+      const bucket = i % 5;
       let assignedTo = null;
       let estado = 'pendiente';
       let attemptStatus = 'sin_llamar';
@@ -208,19 +208,57 @@ async function seedUsersAndLeads() {
       }
     }
   }
+
+  // Ensure fresh synthetic leads exist for TODAY (Bogota) so "Hoy" in Dashboard Leads is always populated
+  if (usePostgres && advisorIds.length) {
+    const todayIso = isoDateDaysAgo(0);
+    const todayCheck = await query(
+      `SELECT COUNT(*)::int AS c FROM leads
+       WHERE (COALESCE(lead_date, fecha_meta + hora_meta) AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota')::date = (NOW() AT TIME ZONE 'America/Bogota')::date`
+    );
+    if ((todayCheck.rows[0]?.c || 0) < 6) {
+      for (let i = 0; i < 8; i++) {
+        const fn = firstNames[(i + 5) % firstNames.length];
+        const ln = lastNames[(i * 2 + 1) % lastNames.length];
+        const c = campaigns[i % campaigns.length];
+        const city = cities[i % cities.length];
+        const assignedTo = i < 2 ? null : advisorIds[i % advisorIds.length];
+        const isSale = i === 2 || i === 5;
+        const isCallback = i === 3 || i === 6;
+        const estado = isSale ? 'completado' : (isCallback ? 'volver_llamar' : 'pendiente');
+        const attemptStatus = assignedTo ? (i === 4 ? 'buzon' : 'contesta') : 'sin_llamar';
+        const resultado = isSale ? 'venta' : (i === 7 ? 'no_interesado' : null);
+        const numeroIntento = assignedTo ? '1er intento' : null;
+        const planType = isSale ? 'Fiber 1G' : null;
+        const saleAmount = isSale ? 95 : null;
+        const hourUtc = 14 + (i % 6); // 09:00-14:00 Bogota
+        const rowId = `portfolio_today_${todayIso}_${i + 1}`;
+        await query(
+          `INSERT INTO leads (sheets_row_id, full_name, phone, email, city, campaign, cuenta, platform, form_responses,
+           lead_date, fecha_meta, hora_agrupada, assigned_to, attempt_status, estado, resultado, numero_intento, sale_amount, plan_type)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, (CURRENT_DATE + ($10 || ' hours')::INTERVAL), CURRENT_DATE, $11, $12, $13, $14, $15, $16, $17, $18)
+           ON CONFLICT (sheets_row_id) DO NOTHING`,
+          [
+            rowId, `${fn} ${ln}`, `+1 (305) 7${String(10 + i).padStart(2, '0')}-${String(2100 + i * 111)}`,
+            `hoy.${i + 1}.${todayIso}@example.com`, city, c.camp, c.cuenta, c.plat,
+            `Lead del día interesado en ${c.camp}`,
+            hourUtc, `${String(hourUtc - 5).padStart(2, '0')}:00`,
+            assignedTo, attemptStatus, estado, resultado, numeroIntento, saleAmount, planType
+          ]
+        );
+      }
+    }
+  }
+
   return userIds;
 }
 
-async function seedAnalyticsPostgres() {
+async function seedAnalyticsPostgres(userIds) {
   if (!usePostgres) return;
 
-  const { rows: gCount } = await pool.query('SELECT COUNT(*)::int AS c FROM analisis_marketing.google_ads');
-  if ((gCount[0]?.c || 0) >= 20) {
-    console.log('[SEED PORTFOLIO] Datos analíticos ya existen en PostgreSQL, omitiendo re-seed.');
-    return;
-  }
-
-  console.log('[SEED PORTFOLIO] Poblando esquema analisis_marketing con datos sintéticos (60 días)...');
+  // Normalize any previous 'Installed'/'Scheduled' Fastgem statuses to match Looker STATUS enum
+  await pool.query("UPDATE analisis_marketing.fastgem SET estado = 'Completed', extra_data = jsonb_set(COALESCE(extra_data, '{}'::jsonb), '{WO Status}', '\"Completed\"') WHERE estado = 'Installed'").catch(() => {});
+  await pool.query("UPDATE analisis_marketing.fastgem SET estado = 'Pending', extra_data = jsonb_set(COALESCE(extra_data, '{}'::jsonb), '{WO Status}', '\"Pending\"') WHERE estado = 'Scheduled'").catch(() => {});
 
   // 1. Cuentas & Mapeo de Campañas
   const accounts = [
@@ -230,8 +268,7 @@ async function seedAnalyticsPostgres() {
     { nombre: 'MECA TELECOM', team: 'Otro', campana: 'Meca Internet Pro', fg: ['Meca Internet FG', 'Meca_Internet_Duo_2026'], rc: ['Queue Meca Pro', 'Meca Inbound'], gads: ['Meca_Internet_Duo_2026'], meta: ['Meca_Internet_Duo_2026'], plat: 'Meta Ads' }
   ];
 
-  // Clear initial minimal seed in etl_mapeo_cuentas if it only has the default placeholder
-  await pool.query("DELETE FROM analisis_marketing.etl_mapeo_cuentas WHERE cuenta = 'META TAEKNO WL'");
+  await pool.query("DELETE FROM analisis_marketing.etl_mapeo_cuentas WHERE cuenta = 'META TAEKNO WL'").catch(() => {});
 
   for (const acc of accounts) {
     await pool.query(
@@ -296,172 +333,188 @@ async function seedAnalyticsPostgres() {
     );
   }
 
-  // 3. Generate 60 days of Google Ads, Meta Ads, Fastgem, Fastgem Leads & RingCentral
-  const advisors = [
-    { rep: 'Carlos Perez', leadRep: 'GRUPO 1' },
-    { rep: 'Maria Rodriguez', leadRep: 'GRUPO 1' },
-    { rep: 'Valentina Rios', leadRep: 'GRUPO 3' },
-    { rep: 'Santiago Mejia', leadRep: 'GRUPO 3' },
-    { rep: 'Camila Duarte', leadRep: 'GRUPO 5' }
-  ];
-  const usCities = [
-    ['Miami', 'FL'], ['Orlando', 'FL'], ['Tampa', 'FL'],
-    ['Houston', 'TX'], ['Dallas', 'TX'], ['Atlanta', 'GA']
-  ];
-  const firstNames = ['John', 'Emily', 'Carlos', 'Sarah', 'Michael', 'Sofia', 'David', 'Jessica', 'Luis', 'Ana'];
-  const lastNames = ['Smith', 'Garcia', 'Johnson', 'Martinez', 'Brown', 'Lopez', 'Davis', 'Hernandez', 'Miller', 'Wilson'];
+  // 3. Top up Google Ads, Meta Ads, Fastgem, Fastgem Leads & RingCentral up to CURRENT_DATE
+  const { rows: maxRow } = await pool.query("SELECT MAX(fecha)::text AS max_f FROM analisis_marketing.google_ads");
+  const todayIso = isoDateDaysAgo(0);
+  const maxFecha = maxRow[0]?.max_f ? maxRow[0].max_f.slice(0, 10) : null;
 
-  let fgSeq = 100001;
-  let rcSessionSeq = 500001;
+  let startDaysAgo = 59;
+  if (maxFecha) {
+    if (maxFecha >= todayIso) {
+      startDaysAgo = -1; // already up to date
+    } else {
+      const diff = Math.floor((new Date(`${todayIso}T00:00:00Z`) - new Date(`${maxFecha}T00:00:00Z`)) / 86400000);
+      startDaysAgo = Math.min(59, Math.max(0, diff - 1));
+    }
+  }
 
-  for (let daysAgo = 59; daysAgo >= 0; daysAgo--) {
-    const fecha = isoDateDaysAgo(daysAgo);
-    const rng = makeRng(`day-${fecha}`);
-    const dow = new Date(`${fecha}T12:00:00Z`).getUTCDay();
-    const dayScale = dow === 0 ? 0.35 : (dow === 6 ? 0.65 : 1.0);
+  if (startDaysAgo >= 0) {
+    console.log(`[SEED PORTFOLIO] Generando datos sintéticos de Marketing (${startDaysAgo + 1} día(s) hasta ${todayIso})...`);
+    const advisors = [
+      { rep: 'Carlos Perez', leadRep: 'GRUPO 1' },
+      { rep: 'Maria Rodriguez', leadRep: 'GRUPO 1' },
+      { rep: 'Valentina Rios', leadRep: 'GRUPO 3' },
+      { rep: 'Santiago Mejia', leadRep: 'GRUPO 3' },
+      { rep: 'Camila Duarte', leadRep: 'GRUPO 5' }
+    ];
+    const usCities = [
+      ['Miami', 'FL'], ['Orlando', 'FL'], ['Tampa', 'FL'],
+      ['Houston', 'TX'], ['Dallas', 'TX'], ['Atlanta', 'GA']
+    ];
+    const firstNames = ['John', 'Emily', 'Carlos', 'Sarah', 'Michael', 'Sofia', 'David', 'Jessica', 'Luis', 'Ana'];
+    const lastNames = ['Smith', 'Garcia', 'Johnson', 'Martinez', 'Brown', 'Lopez', 'Davis', 'Hernandez', 'Miller', 'Wilson'];
+    const woStatuses = ['Completed', 'Completed', 'Completed', 'Pending', 'In Review', 'Not Schduled', 'Cancelled'];
 
-    for (let ai = 0; ai < accounts.length; ai++) {
-      const acc = accounts[ai];
-      const weight = (1.25 - ai * 0.18) * dayScale;
+    const { rows: maxFg } = await pool.query("SELECT COALESCE(MAX(id), 0)::int AS m FROM analisis_marketing.fastgem");
+    const { rows: maxRc } = await pool.query("SELECT COALESCE(MAX(id), 0)::int AS m FROM analisis_marketing.ring_central");
+    let fgSeq = 100001 + (maxFg[0]?.m || 0) * 10;
+    let rcSessionSeq = 500001 + (maxRc[0]?.m || 0) * 10;
 
-      // Google Ads (for accounts with gads aliases)
-      if (acc.gads.length > 0) {
-        const gCamp = acc.gads[0];
-        const impr = Math.round((700 + rng() * 600) * weight);
-        const clics = Math.round(impr * (0.045 + rng() * 0.03));
-        const costo = Number((clics * (1.8 + rng() * 1.4)).toFixed(2));
-        const llamadas = Math.max(1, Math.round(clics * (0.18 + rng() * 0.1)));
-        await pool.query(
-          `INSERT INTO analisis_marketing.google_ads (fecha, hora, campana_ad, impresiones, clics, costo, cuenta, campana, conversiones, extra_data)
-           VALUES ($1, 12, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
-           ON CONFLICT (campana, fecha, hora) DO NOTHING`,
-          [
-            fecha, gCamp, impr, clics, costo, acc.nombre, gCamp, llamadas,
-            JSON.stringify({ 'Campaña': gCamp, 'Llamadas telefónicas': String(llamadas), 'Cuenta': acc.nombre })
-          ]
-        );
-      }
+    for (let daysAgo = startDaysAgo; daysAgo >= 0; daysAgo--) {
+      const fecha = isoDateDaysAgo(daysAgo);
+      const rng = makeRng(`day-${fecha}`);
+      const dow = new Date(`${fecha}T12:00:00Z`).getUTCDay();
+      const dayScale = dow === 0 ? 0.35 : (dow === 6 ? 0.65 : 1.0);
 
-      // Meta Ads (for accounts with meta aliases)
-      if (acc.meta.length > 0) {
-        const mCamp = acc.meta[0];
-        const impr = Math.round((1800 + rng() * 1400) * weight);
-        const clics = Math.round(impr * (0.025 + rng() * 0.015));
-        const costo = Number((clics * (0.85 + rng() * 0.65)).toFixed(2));
-        const resultados = Math.max(1, Math.round(clics * (0.14 + rng() * 0.08)));
-        await pool.query(
-          `INSERT INTO analisis_marketing.meta_ads
-           (fecha, campaign, ad_name, tipo_resultado, impresiones, clics, resultados, costo, reporte_desde, reporte_hasta, extra_data)
-           VALUES ($1, $2, $3, 'lead', $4, $5, $6, $7, $1, $1, $8::jsonb)
-           ON CONFLICT (fecha, campaign, ad_name, tipo_resultado) DO NOTHING`,
-          [
-            fecha, mCamp, `${acc.campana} Video 1`, impr, clics, resultados, costo,
-            JSON.stringify({ 'Campaign': mCamp, 'Cuenta': acc.nombre })
-          ]
-        );
-      }
+      for (let ai = 0; ai < accounts.length; ai++) {
+        const acc = accounts[ai];
+        const weight = (1.25 - ai * 0.18) * dayScale;
 
-      // Fastgem Sales (1 to 3 sales per account/day)
-      const numSales = Math.max(0, Math.round((0.8 + rng() * 2.1) * weight));
-      for (let s = 0; s < numSales; s++) {
-        const cid = String(fgSeq++);
-        const adv = advisors[(daysAgo + ai + s) % advisors.length];
-        const pkgInfo = paquetes[(ai + s) % paquetes.length];
-        const [city, state] = usCities[(daysAgo + s) % usCities.length];
-        const cust = `${firstNames[(daysAgo + s) % firstNames.length]} ${lastNames[(ai + s * 2) % lastNames.length]}`;
-        const hour = 9 + ((s * 3 + ai) % 10);
-        const revenue = Number((55 + pkgInfo[2] * 35 + rng() * 40).toFixed(2));
-        const extra = {
-          'ID': cid,
-          'Install Date': fecha,
-          'WO Created Date': `${fecha} ${String(hour).padStart(2, '0')}:15:00`,
-          'WO Status': s % 5 === 0 ? 'Scheduled' : 'Installed',
-          'Cant. Productos': String(pkgInfo[2]),
-          'Cant. Clientes': '1',
-          'Provider': pkgInfo[0],
-          'Package': pkgInfo[1],
-          'Rep': adv.rep,
-          'Lead Rep': adv.leadRep,
-          'Campaign': acc.fg[0],
-          'Cuenta': acc.nombre,
-          'City': city,
-          'US State': state
-        };
-        await pool.query(
-          `INSERT INTO analisis_marketing.fastgem
-           (cliente_id, fecha, customer, biz_name, phone_1, producto, campana_cruda, campana, cuenta, estado, revenue, cantidad_cruda, extra_data)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
-           ON CONFLICT (cliente_id) DO NOTHING`,
-          [
-            cid, fecha, cust, `${cust} Home`, `+1305555${cid.slice(-4)}`,
-            pkgInfo[1], acc.fg[0], acc.fg[0], acc.nombre,
-            extra['WO Status'], revenue, String(pkgInfo[2]), JSON.stringify(extra)
-          ]
-        );
-      }
+        if (acc.gads.length > 0) {
+          const gCamp = acc.gads[0];
+          const impr = Math.round((700 + rng() * 600) * weight);
+          const clics = Math.round(impr * (0.045 + rng() * 0.03));
+          const costo = Number((clics * (1.8 + rng() * 1.4)).toFixed(2));
+          const llamadas = Math.max(1, Math.round(clics * (0.18 + rng() * 0.1)));
+          await pool.query(
+            `INSERT INTO analisis_marketing.google_ads (fecha, hora, campana_ad, impresiones, clics, costo, cuenta, campana, conversiones, extra_data)
+             VALUES ($1, 12, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+             ON CONFLICT (campana, fecha, hora) DO NOTHING`,
+            [
+              fecha, gCamp, impr, clics, costo, acc.nombre, gCamp, llamadas,
+              JSON.stringify({ 'Campaña': gCamp, 'Llamadas telefónicas': String(llamadas), 'Cuenta': acc.nombre })
+            ]
+          );
+        }
 
-      // Fastgem Leads (2 to 4 leads per account/day)
-      const numLeads = Math.max(1, Math.round((1.5 + rng() * 2.5) * weight));
-      for (let l = 0; l < numLeads; l++) {
-        const adv = advisors[(daysAgo + ai + l) % advisors.length];
-        const [city, state] = usCities[(daysAgo + l + 1) % usCities.length];
-        const fn = firstNames[(daysAgo + l) % firstNames.length];
-        const ln = lastNames[(ai + l) % lastNames.length];
-        const converted = l === 0 ? 'Yes' : '';
-        const hour = 8 + ((l * 2 + ai) % 11);
-        const extra = {
-          'State': state,
-          'City': city,
-          'Rep': adv.rep,
-          'Converted': converted,
-          'Proveedor solicitado/Keyword': paquetes[(ai + l) % paquetes.length][0],
-          'Tipo de llamada/ Type of call': l % 2 === 0 ? 'Inbound Call' : 'Web Form'
-        };
-        await pool.query(
-          `INSERT INTO analisis_marketing.leads_fastgem
-           (first_name, last_name, mobile_phone, email, status, campaign, rep, created_date, extra_data)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
-          [
-            fn, ln, `+1786555${String(1000 + ((daysAgo * 13 + l) % 8999))}`,
-            `${fn.toLowerCase()}.${ln.toLowerCase()}@example.com`,
-            converted ? 'Converted' : (l % 2 === 0 ? 'Contacted' : 'New'),
-            acc.fg[0], adv.rep, `${fecha} ${String(hour).padStart(2, '0')}:30:00`,
-            JSON.stringify(extra)
-          ]
-        );
-      }
+        if (acc.meta.length > 0) {
+          const mCamp = acc.meta[0];
+          const impr = Math.round((1800 + rng() * 1400) * weight);
+          const clics = Math.round(impr * (0.025 + rng() * 0.015));
+          const costo = Number((clics * (0.85 + rng() * 0.65)).toFixed(2));
+          const resultados = Math.max(1, Math.round(clics * (0.14 + rng() * 0.08)));
+          await pool.query(
+            `INSERT INTO analisis_marketing.meta_ads
+             (fecha, campaign, ad_name, tipo_resultado, impresiones, clics, resultados, costo, reporte_desde, reporte_hasta, extra_data)
+             VALUES ($1, $2, $3, 'lead', $4, $5, $6, $7, $1, $1, $8::jsonb)
+             ON CONFLICT (fecha, campaign, ad_name, tipo_resultado) DO NOTHING`,
+            [
+              fecha, mCamp, `${acc.campana} Video 1`, impr, clics, resultados, costo,
+              JSON.stringify({ 'Campaign': mCamp, 'Cuenta': acc.nombre })
+            ]
+          );
+        }
 
-      // RingCentral Calls (3 to 7 calls per account/day)
-      const numCalls = Math.max(1, Math.round((2.5 + rng() * 4.0) * weight));
-      for (let c = 0; c < numCalls; c++) {
-        const sid = `RC_${rcSessionSeq++}`;
-        const adv = advisors[(daysAgo + ai + c) % advisors.length];
-        const hour = 9 + ((c * 2 + ai) % 10);
-        const horaStr = `${String(hour).padStart(2, '0')}:${String((c * 11) % 60).padStart(2, '0')}:00`;
-        const isAnswered = rng() > 0.22;
-        const resultStr = isAnswered ? 'Answered' : 'Missed';
-        const durSeg = isAnswered ? Math.round(90 + rng() * 360) : 0;
-        const durTxt = `${String(Math.floor(durSeg / 60)).padStart(2, '0')}:${String(durSeg % 60).padStart(2, '0')}`;
-        const queue = acc.rc[0];
-        const extra = {
-          'Session Id': sid,
-          'Result': resultStr,
-          'Call Direction': 'Inbound',
-          'Queue': queue,
-          'To Name': adv.rep,
-          'Rep': adv.rep,
-          'Call Start Time': `${fecha} ${horaStr}`
-        };
-        await pool.query(
-          `INSERT INTO analisis_marketing.ring_central
-           (tipo, direccion, desde_numero, para_numero, nombre, fecha, hora, accion, resultado, duracion_texto, campana_cruda, queue_name, duracion_seg, asesor, cuenta, llamadas_realizadas, extra_data)
-           VALUES ('Voice','Inbound',$1,'+18005550199',$2,$3,$4,'Incoming Call',$5,$6,$7,$8,$9,$2,$10,1,$11::jsonb)`,
-          [
-            `+1305444${String(1000 + ((daysAgo * 17 + c) % 8999))}`,
-            adv.rep, fecha, horaStr, resultStr, durTxt,
-            queue, queue, durSeg, acc.nombre, JSON.stringify(extra)
-          ]
-        );
+        const numSales = Math.max(0, Math.round((0.8 + rng() * 2.1) * weight));
+        for (let s = 0; s < numSales; s++) {
+          const cid = String(fgSeq++);
+          const adv = advisors[(daysAgo + ai + s) % advisors.length];
+          const pkgInfo = paquetes[(ai + s) % paquetes.length];
+          const [city, state] = usCities[(daysAgo + s) % usCities.length];
+          const cust = `${firstNames[(daysAgo + s) % firstNames.length]} ${lastNames[(ai + s * 2) % lastNames.length]}`;
+          const hour = 9 + ((s * 3 + ai) % 10);
+          const revenue = Number((55 + pkgInfo[2] * 35 + rng() * 40).toFixed(2));
+          const woStatus = woStatuses[(daysAgo + ai + s) % woStatuses.length];
+          const extra = {
+            'ID': cid,
+            'Install Date': fecha,
+            'WO Created Date': `${fecha} ${String(hour).padStart(2, '0')}:15:00`,
+            'WO Status': woStatus,
+            'Cant. Productos': String(pkgInfo[2]),
+            'Cant. Clientes': '1',
+            'Provider': pkgInfo[0],
+            'Package': pkgInfo[1],
+            'Rep': adv.rep,
+            'Lead Rep': adv.leadRep,
+            'Campaign': acc.fg[0],
+            'Cuenta': acc.nombre,
+            'City': city,
+            'US State': state
+          };
+          await pool.query(
+            `INSERT INTO analisis_marketing.fastgem
+             (cliente_id, fecha, customer, biz_name, phone_1, producto, campana_cruda, campana, cuenta, estado, revenue, cantidad_cruda, extra_data)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb)
+             ON CONFLICT (cliente_id) DO NOTHING`,
+            [
+              cid, fecha, cust, `${cust} Home`, `+1305555${cid.slice(-4)}`,
+              pkgInfo[1], acc.fg[0], acc.fg[0], acc.nombre,
+              woStatus, revenue, String(pkgInfo[2]), JSON.stringify(extra)
+            ]
+          );
+        }
+
+        const numLeads = Math.max(1, Math.round((1.5 + rng() * 2.5) * weight));
+        for (let l = 0; l < numLeads; l++) {
+          const adv = advisors[(daysAgo + ai + l) % advisors.length];
+          const [city, state] = usCities[(daysAgo + l + 1) % usCities.length];
+          const fn = firstNames[(daysAgo + l) % firstNames.length];
+          const ln = lastNames[(ai + l) % lastNames.length];
+          const converted = l === 0 ? 'Yes' : '';
+          const hour = 8 + ((l * 2 + ai) % 11);
+          const extra = {
+            'State': state,
+            'City': city,
+            'Rep': adv.rep,
+            'Converted': converted,
+            'Proveedor solicitado/Keyword': paquetes[(ai + l) % paquetes.length][0],
+            'Tipo de llamada/ Type of call': l % 2 === 0 ? 'Inbound Call' : 'Web Form'
+          };
+          await pool.query(
+            `INSERT INTO analisis_marketing.leads_fastgem
+             (first_name, last_name, mobile_phone, email, status, campaign, rep, created_date, extra_data)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)`,
+            [
+              fn, ln, `+1786555${String(1000 + ((daysAgo * 13 + l) % 8999))}`,
+              `${fn.toLowerCase()}.${ln.toLowerCase()}@example.com`,
+              converted ? 'Converted' : (l % 2 === 0 ? 'Contacted' : 'New'),
+              acc.fg[0], adv.rep, `${fecha} ${String(hour).padStart(2, '0')}:30:00`,
+              JSON.stringify(extra)
+            ]
+          );
+        }
+
+        const numCalls = Math.max(1, Math.round((2.5 + rng() * 4.0) * weight));
+        for (let c = 0; c < numCalls; c++) {
+          const sid = `RC_${rcSessionSeq++}`;
+          const adv = advisors[(daysAgo + ai + c) % advisors.length];
+          const hour = 9 + ((c * 2 + ai) % 10);
+          const horaStr = `${String(hour).padStart(2, '0')}:${String((c * 11) % 60).padStart(2, '0')}:00`;
+          const isAnswered = rng() > 0.22;
+          const resultStr = isAnswered ? 'Answered' : 'Missed';
+          const durSeg = isAnswered ? Math.round(90 + rng() * 360) : 0;
+          const durTxt = `${String(Math.floor(durSeg / 60)).padStart(2, '0')}:${String(durSeg % 60).padStart(2, '0')}`;
+          const queue = acc.rc[0];
+          const extra = {
+            'Session Id': sid,
+            'Result': resultStr,
+            'Call Direction': 'Inbound',
+            'Queue': queue,
+            'To Name': adv.rep,
+            'Rep': adv.rep,
+            'Call Start Time': `${fecha} ${horaStr}`
+          };
+          await pool.query(
+            `INSERT INTO analisis_marketing.ring_central
+             (tipo, direccion, desde_numero, para_numero, nombre, fecha, hora, accion, resultado, duracion_texto, campana_cruda, queue_name, duracion_seg, asesor, cuenta, llamadas_realizadas, extra_data)
+             VALUES ('Voice','Inbound',$1,'+18005550199',$2,$3,$4,'Incoming Call',$5,$6,$7,$8,$9,$2,$10,1,$11::jsonb)`,
+            [
+              `+1305444${String(1000 + ((daysAgo * 17 + c) % 8999))}`,
+              adv.rep, fecha, horaStr, resultStr, durTxt,
+              queue, queue, durSeg, acc.nombre, JSON.stringify(extra)
+            ]
+          );
+        }
       }
     }
   }
@@ -504,6 +557,123 @@ async function seedAnalyticsPostgres() {
     );
   }
 
+  // 5. Lip & Costo de Gemini synthetic usage
+  try {
+    const { crearEsquema } = require('./lip/esquema');
+    await crearEsquema(query);
+    const { rows: maxLip } = await pool.query('SELECT MAX(dia)::text AS max_d FROM lip.consumo');
+    const maxLipDia = maxLip[0]?.max_d ? maxLip[0].max_d.slice(0, 10) : null;
+    if (!maxLipDia || maxLipDia < todayIso) {
+      const lipStart = maxLipDia ? Math.min(13, Math.max(0, Math.floor((new Date(`${todayIso}T00:00:00Z`) - new Date(`${maxLipDia}T00:00:00Z`)) / 86400000) - 1)) : 13;
+      const leaderIds = [userIds['lider@allitechgroup.com'], userIds['lider2@allitechgroup.com'], userIds['admin@allitechgroup.com']].filter(Boolean);
+      const mesActual = todayIso.slice(0, 7);
+      for (let dAgo = lipStart; dAgo >= 0; dAgo--) {
+        const dia = isoDateDaysAgo(dAgo);
+        const rng = makeRng(`lip-${dia}`);
+        const llamadas = 4 + Math.floor(rng() * 10);
+        const entrada = llamadas * (1200 + Math.floor(rng() * 600));
+        const cache = Math.round(entrada * 0.45);
+        const salida = llamadas * (320 + Math.floor(rng() * 180));
+        const costo = Number(((entrada * 0.75 + cache * 0.075 + salida * 3.75) / 1e6).toFixed(6));
+        await pool.query(
+          `INSERT INTO lip.consumo (dia, tipo, modelo, llamadas, entrada, cache, salida, pensamiento, costo, estimadas)
+           VALUES ($1, 'pregunta', 'gemini-2.5-flash', $2, $3, $4, $5, 0, $6, 0)
+           ON CONFLICT (dia, tipo, modelo) DO NOTHING`,
+          [dia, llamadas, entrada, cache, salida, costo]
+        );
+        if (leaderIds.length) {
+          const uid = leaderIds[dAgo % leaderIds.length];
+          await pool.query(
+            `INSERT INTO lip.preguntas_dia (usuario_id, dia, n) VALUES ($1, $2, $3)
+             ON CONFLICT (usuario_id, dia) DO NOTHING`,
+            [uid, dia, Math.max(1, Math.floor(llamadas / 2))]
+          );
+          await pool.query(
+            `INSERT INTO lip.gasto_mensual (usuario_id, mes, usd) VALUES ($1, $2, $3)
+             ON CONFLICT (usuario_id, mes) DO UPDATE SET usd = lip.gasto_mensual.usd + EXCLUDED.usd`,
+            [uid, mesActual, costo]
+          );
+        }
+      }
+      await pool.query(
+        `INSERT INTO lip.config (clave, valor) VALUES ('ultimo_modelo', '"gemini-2.5-flash"'::jsonb)
+         ON CONFLICT (clave) DO NOTHING`
+      );
+    }
+  } catch (e) {
+    console.warn('[SEED PORTFOLIO] Lip consumo aviso:', e.message);
+  }
+
+  // 6. Tickets de ejemplo
+  try {
+    const { asegurarTabla } = require('./routes/tickets');
+    await asegurarTabla(query);
+    const { rows: tkCnt } = await pool.query('SELECT COUNT(*)::int AS c FROM tickets');
+    if ((tkCnt[0]?.c || 0) === 0) {
+      const adminId = userIds['admin@allitechgroup.com'] || 4;
+      const liderId = userIds['lider@allitechgroup.com'] || adminId;
+      await pool.query(
+        `INSERT INTO tickets (origen, estado, urgente, descripcion, seccion, usuario_id, usuario_nombre, usuario_email, nota)
+         VALUES
+           ('reporte', 'pendiente', TRUE, 'Ejemplo de ticket: revisar asignación automática de leads en horario pico.', 'Leads Meta', $1, 'Líder de Equipo (Grupo 1)', 'lider@allitechgroup.com', NULL),
+           ('lip', 'en_revision', FALSE, 'Pregunta enviada a revisión desde Lip: comparativa semanal por campaña.', 'Lip', $1, 'Líder de Equipo (Grupo 1)', 'lider@allitechgroup.com', 'En análisis por soporte'),
+           ('reporte', 'resuelto', FALSE, 'Validación de filtro de fechas en Dashboard General.', 'Dashboard General', $2, 'Administrador General', 'admin@allitechgroup.com', 'Verificado y resuelto')`,
+        [liderId, adminId]
+      );
+    }
+  } catch (e) {
+    console.warn('[SEED PORTFOLIO] Tickets aviso:', e.message);
+  }
+
+  // 7. Historial ETL sintético
+  try {
+    const { rows: hCnt } = await pool.query('SELECT COUNT(*)::int AS c FROM analisis_marketing.etl_historial_cargas');
+    if ((hCnt[0]?.c || 0) === 0) {
+      await pool.query(
+        `INSERT INTO analisis_marketing.etl_historial_cargas
+         (platform, filename, total_rows, processed_rows, new_rows, updated_rows, date_min, date_max, uploaded_by)
+         VALUES
+           ('google_ads', 'google_ads_sintetico.csv', 180, 180, 180, 0, $1, $2, 'Administrador General'),
+           ('meta_ads', 'meta_ads_sintetico.csv', 180, 180, 180, 0, $1, $2, 'Administrador General'),
+           ('fastgem', 'fastgem_ventas_sintetico.xlsx', 394, 394, 394, 0, $1, $2, 'Administrador General')`,
+        [isoDateDaysAgo(59), todayIso]
+      );
+    }
+  } catch (e) {
+    console.warn('[SEED PORTFOLIO] Historial ETL aviso:', e.message);
+  }
+
+  // 8. Biblioteca de medios sintética
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS analisis_marketing.etl_biblioteca_imagenes (
+        id SERIAL PRIMARY KEY,
+        nombre VARCHAR(200) NOT NULL,
+        carpeta VARCHAR(120) NOT NULL DEFAULT 'General',
+        imagen_data TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE TABLE IF NOT EXISTS analisis_marketing.etl_biblioteca_carpetas (
+        id SERIAL PRIMARY KEY,
+        nombre VARCHAR(120) UNIQUE NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      INSERT INTO analisis_marketing.etl_biblioteca_carpetas (nombre) VALUES ('General'), ('Logos'), ('Anuncios') ON CONFLICT (nombre) DO NOTHING;
+    `);
+    const { rows: imgCnt } = await pool.query('SELECT COUNT(*)::int AS c FROM analisis_marketing.etl_biblioteca_imagenes');
+    if ((imgCnt[0]?.c || 0) === 0) {
+      const svgLogo = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" rx="12" fill="#4f7cff"/><text x="80" y="52" font-family="Arial" font-size="18" font-weight="bold" fill="#fff" text-anchor="middle">HUB DEMO</text></svg>');
+      const svgBanner = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" rx="12" fill="#10b981"/><text x="80" y="52" font-family="Arial" font-size="16" font-weight="bold" fill="#fff" text-anchor="middle">FIBRA 1G</text></svg>');
+      await pool.query(
+        `INSERT INTO analisis_marketing.etl_biblioteca_imagenes (nombre, carpeta, imagen_data)
+         VALUES ('Logo Hub Portfolio', 'Logos', $1), ('Banner Campaña Fibra', 'Anuncios', $2)`,
+        [svgLogo, svgBanner]
+      );
+    }
+  } catch (e) {
+    console.warn('[SEED PORTFOLIO] Biblioteca medios aviso:', e.message);
+  }
+
   // Refresh catalog options so dropdowns populate
   try {
     const { refreshCatalogoOpciones } = require('./etl_processor');
@@ -512,14 +682,14 @@ async function seedAnalyticsPostgres() {
     console.warn('[SEED PORTFOLIO] refreshCatalogoOpciones aviso:', e.message);
   }
 
-  console.log('[SEED PORTFOLIO] Datos sintéticos de Marketing, Fastgem, RingCentral y Brevo cargados.');
+  console.log('[SEED PORTFOLIO] Datos sintéticos de Marketing, Fastgem, RingCentral, Brevo, Lip, Tickets y Medios listos.');
 }
 
 async function run() {
   try {
     await initDB();
-    await seedUsersAndLeads();
-    await seedAnalyticsPostgres();
+    const userIds = await seedUsersAndLeads();
+    await seedAnalyticsPostgres(userIds);
     console.log('\n[SEED PORTFOLIO] ¡Base de datos lista para el portafolio!');
   } catch (err) {
     console.error('[SEED PORTFOLIO ERROR]', err);

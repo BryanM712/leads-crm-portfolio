@@ -108,6 +108,7 @@ function setQuickDate(preset) {
   updatePeriodBtn();
   const drop = document.getElementById('periodPickerDropdown');
   if (drop) drop.style.display = 'none';
+  resetAnalisisTabLoaded();
   debouncedRefresh();
 }
 

@@ -65,9 +65,15 @@
       '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
       '<span class="nav-text">Reportar problema</span>';
 
-    var salir = footer.querySelector('[onclick*="logout"]');
-    if (salir && salir.parentNode) salir.parentNode.insertBefore(btn, salir);
-    else footer.appendChild(btn);
+    var capsule = footer.querySelector('.user-profile-capsule');
+    if (capsule && capsule.parentNode === footer) {
+      btn.style.marginBottom = '4px';
+      footer.insertBefore(btn, capsule);
+    } else {
+      var salir = footer.querySelector('[onclick*="logout"]');
+      if (salir && salir.parentNode) salir.parentNode.insertBefore(btn, salir);
+      else footer.appendChild(btn);
+    }
   }
 
   /* --- Modal ------------------------------------------------------------ */
