@@ -166,7 +166,8 @@ const SQL = {
   // Asesores con grupo actual (para que salgan aunque no tengan actividad, y para saber quién está activo).
   usuarios: `SELECT u.id, u.nombre, u.activo, u.lead_rep
     FROM public.usuarios u
-    WHERE coalesce(u.archivado, false) = false AND substring(u.lead_rep from '\\(([^)]+)\\)\\s*$') IS NOT NULL`,
+    WHERE coalesce(u.archivado, false) = false
+      AND (substring(u.lead_rep from '\\(([^)]+)\\)\\s*$') IS NOT NULL OR u.lead_rep ~* '^GRUPO\\s+')`,
   nombres: 'SELECT u.id, u.nombre, u.activo, u.lead_rep FROM public.usuarios u WHERE u.id = ANY($1)',
   // Días con llamadas cargadas en toda la empresa (para no tomar un día sin archivo como "todos faltaron").
   diasConLlamadas: `SELECT DISTINCT fecha::text AS fecha FROM analisis_marketing.ring_central
@@ -179,8 +180,11 @@ const SQL = {
 
 // "NELSON FLOYD (GRUPO 1)" → "GRUPO 1". Sin etiqueta entre paréntesis (por ejemplo "Training") → null.
 function etiquetaGrupo(leadRep) {
-  const m = String(leadRep || '').match(/\(([^)]+)\)\s*$/);
-  return m ? m[1].trim().toUpperCase().replace(/\s+/g, ' ') : null;
+  const s = String(leadRep || '').trim();
+  const m = s.match(/\(([^)]+)\)\s*$/);
+  if (m) return m[1].trim().toUpperCase().replace(/\s+/g, ' ');
+  if (/^GRUPO\s+/i.test(s)) return s.toUpperCase().replace(/\s+/g, ' ');
+  return null;
 }
 
 async function leer(hoy) {

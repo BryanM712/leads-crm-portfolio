@@ -37,13 +37,13 @@ async function seedUsersAndLeads() {
 
   const users = [
     { nombre: 'Administrador General', email: 'admin@allitechgroup.com', pass: passAdmin, area: 'IT', rol_global: 'admin', rol_sistema: 'administrador', lead_rep: 'ADMIN', fg: null, rc: null, ubicacion: 'Miami', prioridad: 'Prioridad 1' },
-    { nombre: 'Líder de Equipo (Grupo 1)', email: 'lider@allitechgroup.com', pass: passLider, area: 'Ventas', rol_global: 'user', rol_sistema: 'team_leader', lead_rep: 'GRUPO 1', fg: 'Lider G1', rc: 'Lider G1', ubicacion: 'Bogotá', prioridad: 'Prioridad 1' },
-    { nombre: 'Líder de Equipo (Grupo 3)', email: 'lider2@allitechgroup.com', pass: passLider, area: 'Ventas', rol_global: 'user', rol_sistema: 'team_leader', lead_rep: 'GRUPO 3', fg: 'Lider G3', rc: 'Lider G3', ubicacion: 'Medellín', prioridad: 'Prioridad 1' },
-    { nombre: 'Carlos Pérez', email: 'asesor1@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'GRUPO 1', fg: 'Carlos Perez', rc: 'Carlos Perez', ubicacion: 'Bogotá', prioridad: 'Prioridad 1' },
-    { nombre: 'María Rodríguez', email: 'asesor2@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'GRUPO 1', fg: 'Maria Rodriguez', rc: 'Maria Rodriguez', ubicacion: 'Cali', prioridad: 'Prioridad 1' },
-    { nombre: 'Valentina Ríos', email: 'asesor3@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'GRUPO 3', fg: 'Valentina Rios', rc: 'Valentina Rios', ubicacion: 'Medellín', prioridad: 'Prioridad 1' },
-    { nombre: 'Santiago Mejía', email: 'asesor4@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'GRUPO 3', fg: 'Santiago Mejia', rc: 'Santiago Mejia', ubicacion: 'Bogotá', prioridad: 'Prioridad 2' },
-    { nombre: 'Camila Duarte', email: 'asesor5@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'GRUPO 5', fg: 'Camila Duarte', rc: 'Camila Duarte', ubicacion: 'Cali', prioridad: 'Prioridad 2' }
+    { nombre: 'Líder de Equipo (Grupo 1)', email: 'lider@allitechgroup.com', pass: passLider, area: 'Ventas', rol_global: 'user', rol_sistema: 'team_leader', lead_rep: 'Líder G1 (GRUPO 1)', fg: 'Lider G1', rc: 'Lider G1', ubicacion: 'Bogotá', prioridad: 'Prioridad 1' },
+    { nombre: 'Líder de Equipo (Grupo 3)', email: 'lider2@allitechgroup.com', pass: passLider, area: 'Ventas', rol_global: 'user', rol_sistema: 'team_leader', lead_rep: 'Líder G3 (GRUPO 3)', fg: 'Lider G3', rc: 'Lider G3', ubicacion: 'Medellín', prioridad: 'Prioridad 1' },
+    { nombre: 'Carlos Pérez', email: 'asesor1@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'Líder G1 (GRUPO 1)', fg: 'Carlos Perez', rc: 'Carlos Perez', ubicacion: 'Bogotá', prioridad: 'Prioridad 1' },
+    { nombre: 'María Rodríguez', email: 'asesor2@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'Líder G1 (GRUPO 1)', fg: 'Maria Rodriguez', rc: 'Maria Rodriguez', ubicacion: 'Cali', prioridad: 'Prioridad 1' },
+    { nombre: 'Valentina Ríos', email: 'asesor3@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'Líder G3 (GRUPO 3)', fg: 'Valentina Rios', rc: 'Valentina Rios', ubicacion: 'Medellín', prioridad: 'Prioridad 1' },
+    { nombre: 'Santiago Mejía', email: 'asesor4@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'Líder G3 (GRUPO 3)', fg: 'Santiago Mejia', rc: 'Santiago Mejia', ubicacion: 'Bogotá', prioridad: 'Prioridad 2' },
+    { nombre: 'Camila Duarte', email: 'asesor5@allitechgroup.com', pass: passAsesor, area: 'Ventas', rol_global: 'user', rol_sistema: 'asesor', lead_rep: 'Líder G5 (GRUPO 5)', fg: 'Camila Duarte', rc: 'Camila Duarte', ubicacion: 'Cali', prioridad: 'Prioridad 2' }
   ];
 
   const userIds = {};
@@ -54,7 +54,7 @@ async function seedUsersAndLeads() {
       if (existing.rowCount > 0) {
         userId = existing.rows[0].id;
         await query(
-          `UPDATE usuarios SET nombre = $1, lead_rep = COALESCE(lead_rep, $2), fastgem_user = COALESCE(fastgem_user, $3),
+          `UPDATE usuarios SET nombre = $1, lead_rep = $2, fastgem_user = COALESCE(fastgem_user, $3),
            ringcentral_user = COALESCE(ringcentral_user, $4), ubicacion = COALESCE(ubicacion, $5),
            prioridad_cola = COALESCE(prioridad_cola, $6), has_fastgem = TRUE, has_ringcentral = TRUE,
            permiso_analisis_leads = TRUE, permiso_todos_los_leads = TRUE, permiso_carga_leads = ($7 = 'administrador'),
@@ -102,6 +102,11 @@ async function seedUsersAndLeads() {
           await query(
             'INSERT INTO etl_usuario_leadrep_vigencia (usuario_id, lead_rep, desde, hasta) VALUES ($1, $2, NULL, NULL)',
             [userId, u.lead_rep]
+          );
+        } else {
+          await query(
+            "UPDATE etl_usuario_leadrep_vigencia SET lead_rep = $1 WHERE usuario_id = $2 AND lead_rep IN ('GRUPO 1', 'GRUPO 3', 'GRUPO 5')",
+            [u.lead_rep, userId]
           );
         }
       }
