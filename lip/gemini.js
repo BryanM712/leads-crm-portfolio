@@ -482,6 +482,151 @@ function simularRespuestaDashboard({ pregunta, prompt, contextoDashboard, permit
   });
 }
 
+// Respuesta determinista para modo demo usando los datos sintéticos reales consultados de PostgreSQL.
+function extraerDatosDePrompt(prompt) {
+  const m = String(prompt || '').match(/DATOS \(JSON\):\n([^\n]+)/);
+  if (!m) return null;
+  try { return JSON.parse(m[1]); } catch { return null; }
+}
+
+function simularRespuestaPregunta({ pregunta, prompt }) {
+  const q = String(pregunta || '');
+  const qLow = q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  if (SIMULAR_FUERA_DE_TEMA.test(q)) {
+    return JSON.stringify({ en_alcance: false, sin_dato: false, respuesta: '' });
+  }
+  if (SIMULAR_SIN_DATO.test(q)) {
+    return JSON.stringify({ en_alcance: true, sin_dato: true, respuesta: 'No tengo ese dato en esta consulta. Prueba indicando el periodo o envíalo a revisión.' });
+  }
+
+  if (/^(hola|buenas|buenos d[ií]as|buenas tardes|buenas noches|hey|qu[eé] tal)\b/i.test(qLow) || /qu[eé] puedes hacer|c[oó]mo funcionas|c[oó]mo est[aá]s construido/i.test(qLow)) {
+    return JSON.stringify({
+      en_alcance: true,
+      sin_dato: false,
+      respuesta: '¡Hola! Soy **Lip** (modo demo con datos sintéticos de PostgreSQL). Puedes preguntarme por ventas por asesor, comparativas entre meses, asesores sin ventas, campañas o pedirme que arme un dashboard interactivo como *"Hazme un dashboard de ventas de los últimos 7 días"*.',
+    });
+  }
+
+  const datos = extraerDatosDePrompt(prompt);
+  if (!datos || !Array.isArray(datos.columnas)) {
+    return JSON.stringify({
+      en_alcance: true,
+      sin_dato: false,
+      respuesta: 'Estoy listo en modo demo con los datos sintéticos del CRM. Pregúntame por ventas, leads, llamadas o pídeme un dashboard.',
+    });
+  }
+
+  const cols = datos.columnas;
+  const idx = Object.fromEntries(cols.map((c, i) => [c, i]));
+  const gVal = (row, k) => (idx[k] !== undefined ? row[idx[k]] : null);
+  const parseRows = (bloque) => {
+    const filas = (bloque && Array.isArray(bloque.filas)) ? bloque.filas : [];
+    const equipo = filas.find((r) => String(r[0] || '') === 'TOTAL EQUIPO') || null;
+    const asesores = filas.filter((r) => !String(r[0] || '').startsWith('TOTAL '));
+    return { periodo: bloque?.periodo || '', equipo, asesores, totalesGrupo: filas.filter((r) => String(r[0] || '').startsWith('TOTAL ') && String(r[0] || '') !== 'TOTAL EQUIPO') };
+  };
+
+  // 1. Comparación este mes vs mes anterior
+  if (/compar|mes anterior|mes pasado/.test(qLow) && datos.mes_en_curso && datos.mes_anterior) {
+    const act = parseRows(datos.mes_en_curso);
+    const ant = parseRows(datos.mes_anterior);
+    if (act.equipo && ant.equipo) {
+      const vAct = Number(gVal(act.equipo, 'ventas')) || 0;
+      const vAnt = Number(gVal(ant.equipo, 'ventas')) || 0;
+      const lAct = Number(gVal(act.equipo, 'llamadas')) || 0;
+      const lAnt = Number(gVal(ant.equipo, 'llamadas')) || 0;
+      const cAct = gVal(act.equipo, 'conversion_pct') ?? 0;
+      const cAnt = gVal(ant.equipo, 'conversion_pct') ?? 0;
+      const diffV = vAnt > 0 ? (((vAct - vAnt) / vAnt) * 100).toFixed(1) : 'N/A';
+      return JSON.stringify({
+        en_alcance: true,
+        sin_dato: false,
+        respuesta: `Comparativa entre **${act.periodo || 'este mes'}** y **${ant.periodo || 'el mes anterior'}**:\n`
+          + `- **Ventas:** **${vAct}** vs **${vAnt}** (${diffV === 'N/A' ? 'sin base previa' : `${Number(diffV) >= 0 ? '+' : ''}${diffV}%`})\n`
+          + `- **Llamadas contestadas:** **${lAct}** vs **${lAnt}**\n`
+          + `- **Conversión:** **${cAct}%** vs **${cAnt}%**`,
+      });
+    }
+  }
+
+  // 2. Asesores sin ventas en los últimos días
+  if (/sin venta|no han vendido|cero ventas/.test(qLow) && datos.detalle_dia_a_dia) {
+    const det = datos.detalle_dia_a_dia;
+    const dias = (det.fechas || []).slice(-2);
+    const sinVentas = [];
+    for (const r of (det.filas || [])) {
+      const nombre = String(r[0] || '');
+      if (nombre.startsWith('TOTAL')) continue;
+      const ultVentas = (r[1] || []).slice(-2);
+      if (ultVentas.length >= 2 && ultVentas.every((v) => (Number(v) || 0) === 0)) {
+        sinVentas.push(nombre);
+      }
+    }
+    const rangoTxt = dias.length ? `los últimos ${dias.length} días (${dias.join(' y ')})` : 'los últimos 2 días';
+    return JSON.stringify({
+      en_alcance: true,
+      sin_dato: false,
+      respuesta: sinVentas.length
+        ? `En ${rangoTxt}, los asesores sin ventas registradas son:\n` + sinVentas.map((n) => `- **${n}**`).join('\n')
+        : `Buenas noticias: en ${rangoTxt} **todos los asesores activos registraron al menos una venta**.`,
+    });
+  }
+
+  // 3. Campañas / Marketing / Ads
+  if (datos.campanas && /campan|cuenta|ads|invers|google|meta|costo|cpa|cpl/.test(qLow)) {
+    const bCamp = datos.campanas.mes_en_curso || datos.campanas.ultimos_7_dias || datos.campanas.ultimo_dia;
+    if (bCamp && Array.isArray(bCamp.filas) && bCamp.filas.length) {
+      const totales = bCamp.filas.filter((f) => f[1] === 'TOTAL');
+      const resumen = totales.slice(0, 5).map((f) => `- **${f[0]}:** ${f.slice(3).join(' · ')}`).join('\n');
+      return JSON.stringify({
+        en_alcance: true,
+        sin_dato: false,
+        respuesta: `Resumen de campañas y pauta (**${bCamp.periodo || 'periodo consultado'}**):\n${resumen}`,
+      });
+    }
+  }
+
+  // 4. Elegir mejor bloque de periodo disponible (prioriza el solicitado)
+  const clavePeriodo = /mes pasado|mes anterior/.test(qLow) && datos.mes_anterior ? 'mes_anterior'
+    : (/este mes|mes actual|mensual/.test(qLow) && datos.mes_en_curso ? 'mes_en_curso'
+      : (/ayer|hoy|ultimo dia/.test(qLow) && datos.ultimo_dia ? 'ultimo_dia'
+        : (datos.ultimos_7_dias ? 'ultimos_7_dias' : (datos.mes_en_curso ? 'mes_en_curso' : 'ultimo_dia'))));
+  const bloque = datos[clavePeriodo];
+  const parsed = parseRows(bloque);
+
+  // Si nombra a un asesor específico
+  const asesorEncontrado = parsed.asesores.find((r) => {
+    const nom = String(r[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return nom && nom.split(/\s+/).some((p) => p.length >= 4 && qLow.includes(p));
+  });
+  if (asesorEncontrado && !/quien|mas|ranking|top|todos|equipo/.test(qLow)) {
+    return JSON.stringify({
+      en_alcance: true,
+      sin_dato: false,
+      respuesta: `Resultados de **${asesorEncontrado[0]}** en **${parsed.periodo}**:\n`
+        + `- **Ventas:** **${gVal(asesorEncontrado, 'ventas')}** (${gVal(asesorEncontrado, 'ordenes')} clientes)\n`
+        + `- **Llamadas contestadas:** **${gVal(asesorEncontrado, 'llamadas')}**\n`
+        + `- **Conversión:** **${gVal(asesorEncontrado, 'conversion_pct')}%**`,
+    });
+  }
+
+  // Ranking / resumen general (incluye "¿Quién vendió más en los últimos 7 días?")
+  const ordenados = [...parsed.asesores].sort((a, b) => (Number(gVal(b, 'ventas')) || 0) - (Number(gVal(a, 'ventas')) || 0));
+  const top = ordenados.slice(0, 4);
+  const totalV = parsed.equipo ? gVal(parsed.equipo, 'ventas') : ordenados.reduce((s, r) => s + (Number(gVal(r, 'ventas')) || 0), 0);
+  const totalL = parsed.equipo ? gVal(parsed.equipo, 'llamadas') : ordenados.reduce((s, r) => s + (Number(gVal(r, 'llamadas')) || 0), 0);
+  const convTot = parsed.equipo ? gVal(parsed.equipo, 'conversion_pct') : null;
+
+  const listaTop = top.map((r, i) => `${i + 1}. **${r[0]}**${idx.grupo !== undefined ? ` (${gVal(r, 'grupo')})` : ''}: **${gVal(r, 'ventas')} ventas** · ${gVal(r, 'llamadas')} llamadas (${gVal(r, 'conversion_pct')}% conv.)`).join('\n');
+  return JSON.stringify({
+    en_alcance: true,
+    sin_dato: false,
+    respuesta: `En **${parsed.periodo || 'el periodo consultado'}**, el equipo suma **${totalV} ventas** y **${totalL} llamadas contestadas**${convTot != null ? ` (**${convTot}%** conversión)` : ''}.\n\n`
+      + (top.length ? `Líderes en ventas:\n${listaTop}` : 'No hay ventas registradas por asesor en ese rango.'),
+  });
+}
+
 // tipo: 'pregunta' (chat), 'dashboard' (tablero declarativo) o 'analisis' (alertas del día); solo sirve para el contador de costo.
 async function preguntarGemini({
   system, prompt, pregunta, generationConfig, tipo = 'pregunta', contextoDashboard = null, permitirAclarar = true,
@@ -489,15 +634,13 @@ async function preguntarGemini({
   const modo = modoGemini();
   const caracteresEntrada = (system || '').length + (prompt || '').length;
   if (modo === 'simulado') {
-    const texto = `**Respuesta simulada.** Gemini no fue consultado. Tu pregunta fue: "${pregunta}". Quita LIP_GEMINI_SIMULADO del entorno de hub para usar Gemini real.`;
-    // Las preguntas del chat esperan JSON; el análisis de alertas tiene su propio formato y no se simula aquí.
-    let respuesta = texto;
+    let respuesta;
     if (tipo === 'dashboard') {
       respuesta = simularRespuestaDashboard({ pregunta, prompt, contextoDashboard, permitirAclarar });
     } else if (tipo === 'pregunta') {
-      if (SIMULAR_FUERA_DE_TEMA.test(pregunta)) respuesta = JSON.stringify({ en_alcance: false, sin_dato: false, respuesta: '' });
-      else if (SIMULAR_SIN_DATO.test(pregunta)) respuesta = JSON.stringify({ en_alcance: true, sin_dato: true, respuesta: `**Respuesta simulada.** No tengo ese dato en esta consulta. Tu pregunta fue: "${pregunta}".` });
-      else respuesta = JSON.stringify({ en_alcance: true, sin_dato: false, respuesta: texto });
+      respuesta = simularRespuestaPregunta({ pregunta, prompt });
+    } else {
+      respuesta = JSON.stringify({ en_alcance: true, sin_dato: false, respuesta: 'Análisis demo generado con datos sintéticos.' });
     }
     const uso = await costos.registrar({ tipo, uso: null, caracteresEntrada, caracteresSalida: respuesta.length });
     return { respuesta, simulada: true, uso: null, costo: uso.costo, tokens: totalTokens(uso) };

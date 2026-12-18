@@ -398,7 +398,7 @@
     if (r && r.aviso) return el('p', { class: 'lip-aviso', role: 'status', text: r.aviso });
     if (!app.puedePreguntar) return null;
     if (app.gemini === 'sin_configurar') return el('p', { class: 'lip-aviso', role: 'status', text: 'Gemini aún no está conectado en hub. Puedes ver el resumen; las preguntas mostrarán un aviso y no se descontarán.' });
-    if (app.gemini === 'simulado') return el('p', { class: 'lip-aviso', role: 'status', text: 'Modo simulado: las respuestas no vienen de Gemini, pero sí se descuentan del cupo.' });
+    if (app.gemini === 'simulado') return el('p', { class: 'lip-aviso', role: 'status', text: 'Modo Demo activo: Lip responde y genera dashboards usando los datos sintéticos reales de PostgreSQL.' });
     return null;
   }
 
@@ -654,7 +654,7 @@
   const MODO_GEMINI = {
     n8n: 'Conectado a n8n',
     sin_configurar: 'Sin conectar (falta LIP_N8N_WEBHOOK_URL o LIP_N8N_WEBHOOK_SECRETO en hub)',
-    simulado: 'Simulado (LIP_GEMINI_SIMULADO=1)',
+    simulado: 'Modo Demo (datos sintéticos)',
   };
   const filaDato = (etiqueta, valor, clase) => [el('dt', { text: etiqueta }), el('dd', { class: clase, text: valor })];
 

@@ -20,6 +20,8 @@ services:
         value: "true"
       - key: LIP_SUPERADMINS
         value: "1,2,3,4"
+      - key: LIP_GEMINI_SIMULADO
+        value: "1"
       - key: DATABASE_URL
         fromDatabase:
           name: leads-crm-db
